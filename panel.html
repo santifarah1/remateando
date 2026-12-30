@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>Panel de ReMATEando</title>
+<link rel="icon" href="img/logo.jpg"><link rel="apple-touch-icon" href="img/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=2">
+</head>
+<body>
+<header><div class="w"><a href="panel.html"><img src="img/logo.jpg" alt="">Panel</a></div></header>
+
+<main id="vPanel" class="w">
+<div class="tit"><h2>Mi tienda</h2><a class="b b2" href="index.html">Ver la tienda</a></div>
+<p class="aviso"><b>Versión de prueba.</b> Lo que cargues queda solo en este celular y todavía no pide contraseña. En la versión final entra solo el vendedor y los cambios los ven todos.</p>
+<div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="true">Productos</button><button role="tab" id="tA" aria-selected="false">Ajustes</button></div>
+<section id="sP"><div class="tit"><button class="sol" id="nuevo">Agregar producto</button><button class="b2" id="masivo">Cambiar todos los precios</button></div>
+<input id="buscarP" type="search" placeholder="Buscar en mis productos" aria-label="Buscar en mis productos"><div id="lista"></div></section>
+<section id="sA" hidden><form class="form" id="fA" novalidate>
+<label>WhatsApp donde llegan los pedidos<input id="aWa" type="tel" inputmode="tel" placeholder="2920 123456"></label><p class="nota">Con código de área, sin 0 ni 15.</p>
+<label>Texto de entregas y envíos<textarea id="aEnvio" rows="3" maxlength="300"></textarea></label>
+<label>Categorías y tipos<textarea id="aCats" rows="7"></textarea></label><p class="nota">Una categoría por renglón y sus tipos después de los dos puntos. Por ejemplo: Mates: imperial, camionero</p>
+<label class="ck"><input type="checkbox" id="aMuestra">Mostrar el cartel de productos de muestra</label>
+<p class="mal" id="eA" role="alert"></p><button>Guardar ajustes</button></form></section>
+</main>
+
+<dialog id="dEd" aria-label="Editar producto"><form id="fE" novalidate><div class="cab"><h2 id="edT"></h2><button type="button" class="b2" data-cerrar>Cancelar</button></div>
+<div><b>Fotos</b> <span class="nota">Hasta 4. La primera es la portada.</span><div class="minis" id="minis" style="margin-block:8px"></div><label class="b b2" for="eF">Sacar o elegir fotos</label><input id="eF" type="file" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></div>
+<label>Nombre<input id="eN" maxlength="80"></label>
+<div class="dos"><label>Precio<input id="eP" inputmode="decimal" placeholder="25.000"></label><label id="lS">Stock<input id="eS" inputmode="numeric" placeholder="1"></label></div>
+<p class="nota" id="verP"></p>
+<div><b>Colores o tamaños</b><p class="nota" style="margin-bottom:8px">Solo si viene en varios. Cada uno lleva su stock.</p><div id="vars"></div><button type="button" class="b2" id="masVar">Agregar color o tamaño</button></div>
+<div class="dos"><label>Categoría<select id="eC2"></select></label><label>Tipo<select id="eT"></select></label></div><label>Descripción<textarea id="eD" rows="4" maxlength="800"></textarea></label>
+<label class="ck"><input type="checkbox" id="eV">Mostrar en la tienda</label><label class="ck"><input type="checkbox" id="eX">Destacado</label>
+<p class="mal" id="eE" role="alert"></p><button>Guardar producto</button></form></dialog>
+<dialog id="dMas" aria-label="Cambiar precios"><form id="fM" novalidate><div class="cab"><h2>Cambiar precios</h2><button type="button" class="b2" data-cerrar>Cancelar</button></div>
+<label>Categoría<select id="mC"></select></label><label>Porcentaje (con menos para bajar)<input id="mP" inputmode="text" placeholder="10"></label><p class="nota" id="mV">Se redondea a la centena.</p><p class="mal" id="eM" role="alert"></p><button>Aplicar</button></form></dialog>
+<dialog id="dVen" aria-label="Vendí uno"><div><div class="cab"><h2>¿Cuál vendiste?</h2><button class="b2" data-cerrar>Cerrar</button></div><div id="ven" style="display:grid;gap:8px"></div></div></dialog>
+<script src="comun.js?v=2"></script>
+<script src="panel.js?v=2"></script>
+</body>
+</html>
