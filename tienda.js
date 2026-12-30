@@ -3,10 +3,30 @@ try{const c=JSON.parse(localStorage.getItem(CLAVE+'-carro'));if(c&&typeof c==='o
 
 /* Clave del carrito: "producto" o "producto|variante". */
 function linea(k){const[id,v]=k.split('|'),p=prod(id);if(!p||!p.visible)return null
- if(p.variantes.length){const x=p.variantes.find(x=>x.id===v);return x?{k,p,max:x.stock,nombre:`${p.nombre} (${x.nombre})`}:null}
- return v?null:{k,p,max:p.stock,nombre:p.nombre}}
+ if(p.variantes.length){const x=p.variantes.find(x=>x.id===v);return x?{k,p,f:fotoDe(p,x)||p.fotos[0],max:x.stock,nombre:`${p.nombre} (${x.nombre})`}:null}
+ return v?null:{k,p,f:p.fotos[0],max:p.stock,nombre:p.nombre}}
 function limpiarCarro(){for(const k in carro){const l=linea(k),n=l?Math.min(carro[k],l.max):0;if(n>0)carro[k]=n;else delete carro[k]}try{localStorage.setItem(CLAVE+'-carro',JSON.stringify(carro))}catch{}}
 function pintar(){limpiarCarro();tienda();carrito()}
+
+/* Colores: cada nombre conocido se muestra con su círculo. Si alguno no se conoce (o son tamaños), van todos como texto. */
+const TONOS={negro:'#1d1d1f',blanco:'#fff',gris:'#8b939b',plateado:'#c3c8cc',dorado:'#c9a24a',celeste:'#a5d8ee',azul:'#2a6fc9',rosa:'#f0a6c0',fucsia:'#d42a7d',rojo:'#c8202f',bordo:'#6b1525',marron:'#8a4a1f',chocolate:'#4b2a18',suela:'#c9803f',naranja:'#e8792b',amarillo:'#f2c12e',verde:'#2f7d4a',violeta:'#7446a6',lila:'#b79ad6',beige:'#dcc6a0',crudo:'#eee3cb',natural:'#d9b27c','madera clara':'#d3a968','madera oscura':'#8d6238'}
+const tono=v=>TONOS[norm(v.nombre.trim())]
+/* El color elegido vale tanto en la lista como adentro del producto. */
+const elegido={}
+const colorDe=(p,q='')=>p.variantes.find(v=>v.id===elegido[p.id])||q&&p.variantes.find(v=>norm(v.nombre).includes(q))||p.variantes.find(v=>v.stock)||p.variantes[0]
+const sinSt=v=>v.stock?'':', sin stock'
+function opciones(p,v){if(!v)return'';const c=p.variantes.every(tono)
+ return`<div class="cols${c?'':' txts'}" role="group" aria-label="Color o tamaño de ${esc(p.nombre)}">${p.variantes.map(x=>`<button data-col="${esc(p.id)}" data-v="${esc(x.id)}" aria-pressed="${x===v}" class="${x.stock?'':'no'}" ${c?`aria-label="${esc(x.nombre+sinSt(x))}" title="${esc(x.nombre)}"`:''}>${c?`<i style="background:${tono(x)}"></i>`:esc(x.nombre)}</button>`).join('')}</div>${c?`<span class="nom">${esc(v.nombre+sinSt(v))}</span>`:''}`}
+const cartel=s=>!s?'<b>Sin stock</b>':s===1?'<b>Queda uno</b>':''
+const comprar=(p,v)=>{const s=v?v.stock:p.stock;return`<button data-sumar="${esc(p.id+(v?'|'+v.id:''))}" class="b2" ${s?'':'disabled'} aria-label="${s?'Agregar':'Sin stock'}: ${esc(p.nombre+(v?' '+v.nombre:''))}">${s?'Agregar':'Sin stock'}</button>`}
+/* Cambia solo esa tarjeta. La foto anterior queda hasta que baja la nueva. */
+async function elegir(id,vid){const p=prod(id),v=p?.variantes.find(v=>v.id===vid);if(!v)return;elegido[id]=vid
+ const a=[...document.querySelectorAll('.p')].find(a=>a.dataset.p===id);if(!a)return
+ a.querySelector('.ops').innerHTML=opciones(p,v);a.querySelector('.compra').innerHTML=comprar(p,v)
+ const fo=a.querySelector('.foto');fo.querySelector('b')?.remove();fo.insertAdjacentHTML('beforeend',cartel(v.stock))
+ const f=fotoDe(p,v)||p.fotos[0],k=IDF.exec(f)?.[1],i=fo.querySelector('img');if(!f||!i)return
+ let src=f;if(k)try{src=await bajarFoto(k+'m')}catch{src=null}
+ if(src&&elegido[id]===vid){ojo.unobserve(i);delete i.dataset.foto;i.src=src}}
 
 function tienda(){if(!E)return
  const vis=E.productos.filter(p=>p.visible),cs=E.ajustes.cats.filter(c=>vis.some(p=>p.cat===c));if(cat&&!cs.includes(cat))cat=tipo=''
@@ -16,7 +36,7 @@ function tienda(){if(!E)return
  const q=norm($('buscar').value.trim()),o=$('orden').value
  const l=vis.filter(p=>(!cat||p.cat===cat)&&(!tipo||p.tipo===tipo)&&norm([p.nombre,p.cat,p.tipo,p.desc,...p.variantes.map(v=>v.nombre)].join(' ')).includes(q))
  l.sort((a,b)=>o==='menor'?a.precio-b.precio:o==='mayor'?b.precio-a.precio:(stock(b)>0)-(stock(a)>0)||b.dest-a.dest)
- $('grid').innerHTML=l.map(p=>{const s=stock(p),v=p.variantes.length;return`<article class="p"><button data-ver="${esc(p.id)}"><span class="foto">${img(p)}${!s?'<b>Sin stock</b>':s===1?'<b>Queda uno</b>':''}</span><h3>${esc(p.nombre)}</h3></button><div class="pie"><span class="precio">${$$(p.precio)}</span><button ${v?'data-ver':'data-sumar'}="${esc(p.id)}" class="b2" ${s?'':'disabled'}>${!s?'Sin stock':v?'Elegir':'Agregar'}</button></div></article>`}).join('')||'<p>No encontramos nada con esa búsqueda.</p>'
+ $('grid').innerHTML=l.map(p=>{const v=colorDe(p,q);return`<article class="p" data-p="${esc(p.id)}"><button data-ver="${esc(p.id)}"><span class="foto">${img(p,fotoDe(p,v)||p.fotos[0])}${cartel(v?v.stock:p.stock)}</span><h3>${esc(p.nombre)}</h3></button><div class="ops">${opciones(p,v)}</div><div class="pie"><span class="precio">${$$(p.precio)}</span><div class="compra">${comprar(p,v)}</div></div></article>`}).join('')||'<p>No encontramos nada con esa búsqueda.</p>'
  $('txtEnvio').textContent=E.ajustes.envio;$('muestra').hidden=!E.ajustes.muestra}
 
 /* En el celular avisa la barra de abajo; en pantallas anchas, un cartelito. */
@@ -28,9 +48,15 @@ function sumar(k){const l=linea(k);if(!l)return;const t=(carro[k]||0)+1
  if(ancha.matches)return aviso('Agregado al carrito')
  $('barraCar').classList.remove('suma');void $('barraCar').offsetWidth;$('barraCar').classList.add('suma')}
 
-function detalle(id){const p=prod(id);if(!p)return;const s=stock(p),prim=p.variantes.find(v=>v.stock)
- $('det').innerHTML=`<div class="cab"><h2>${esc(p.nombre)}</h2><button class="b2" data-cerrar>Cerrar</button></div><div class="tira" tabindex="0">${(p.fotos.length?p.fotos:[undefined]).map(f=>`<div class="foto">${img(p,f,'g')}</div>`).join('')}</div>${p.fotos.length>1?`<p class="nota">Deslizá para ver las ${p.fotos.length} fotos.</p>`:''}<span class="precio">${$$(p.precio)}</span>${p.variantes.length?`<fieldset class="vars"><legend>Elegí uno</legend><div>${p.variantes.map(v=>`<label><input type="radio" name="var" value="${esc(v.id)}" ${v.stock?'':'disabled'} ${v===prim?'checked':''}><span>${esc(v.nombre)}</span></label>`).join('')}</div></fieldset>`:''}<p style="white-space:pre-line">${esc(p.desc)}</p><button data-det="${esc(p.id)}" ${s?'':'disabled'}>${s?'Agregar al carrito':'Sin stock'}</button>`
- $('dDet').showModal()}
+function detalle(id){const p=prod(id);if(!p)return;const v=colorDe(p,norm($('buscar').value.trim())),s=v?v.stock:p.stock;if(v&&!elegido[id])elegir(id,v.id)
+ $('det').innerHTML=`<div class="cab"><h2>${esc(p.nombre)}</h2><button class="b2" data-cerrar>Cerrar</button></div><div class="tira" tabindex="0">${(p.fotos.length?p.fotos:[undefined]).map(f=>`<div class="foto">${img(p,f,'g')}</div>`).join('')}</div>${p.fotos.length>1?`<p class="nota">Deslizá para ver las ${p.fotos.length} fotos.</p>`:''}<span class="precio">${$$(p.precio)}</span>${p.variantes.length?`<fieldset class="vars"><legend>Elegí uno</legend><div>${p.variantes.map(x=>`<label><input type="radio" name="var" value="${esc(x.id)}" ${x===v?'checked':''}><span class="${x.stock?'':'no'}">${tono(x)?`<i style="background:${tono(x)}"></i>`:''}${esc(x.nombre)}</span></label>`).join('')}</div></fieldset>`:''}<p style="white-space:pre-line">${esc(p.desc)}</p><button data-det="${esc(p.id)}" ${s?'':'disabled'}>${txtDet(v,s)}</button>`
+ $('dDet').showModal();irA(p,v,'instant')
+ /* Al deslizar hasta la foto de un color, ese color queda elegido. */
+ let t;const ti=$('det').querySelector('.tira');if(v)ti.onscroll=()=>{clearTimeout(t);t=setTimeout(()=>{const f=p.fotos[Math.round(ti.scrollLeft/(ti.clientWidth+8))],x=p.variantes.find(x=>x.foto===f),r=$('det').querySelector('[name=var]:checked');if(!x||p.variantes.find(y=>y.id===r?.value)?.foto===f)return;marcar(p,x)},140)}}
+const txtDet=(v,s)=>!s?(v?`${esc(v.nombre)}: sin stock`:'Sin stock'):v?`Agregar ${esc(v.nombre)}`:'Agregar al carrito'
+const irA=(p,v,behavior)=>{const i=p.fotos.indexOf(fotoDe(p,v)),ti=$('det').querySelector('.tira');if(i>=0)ti.scrollTo({left:i*(ti.clientWidth+8),behavior})}
+function marcar(p,v){const r=[...$('det').querySelectorAll('[name=var]')].find(r=>r.value===v.id),b=$('det').querySelector('[data-det]');if(r)r.checked=true;b.disabled=!v.stock;b.innerHTML=txtDet(v,v.stock);elegir(p.id,v.id)}
+$('det').onchange=e=>{if(e.target.name!=='var')return;const p=prod($('det').querySelector('[data-det]').dataset.det),v=p?.variantes.find(v=>v.id===e.target.value);if(!v)return;marcar(p,v);irA(p,v,matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth')}
 
 const items=()=>Object.entries(carro).map(([k,n])=>({...linea(k),n}))
 const total=()=>items().reduce((s,{p,n})=>s+p.precio*n,0)
@@ -51,7 +77,7 @@ async function anotar(){const d=datosPedido();if(ped.enviado===firma(d))return
 function mensaje(){const envio=$('cEnt').selectedIndex===1;return['¡Hola ReMATEando! Quiero hacer este pedido:',`Pedido ${ped.cod}`,'',...items().map(({p,n,nombre})=>`• ${n} x ${nombre}: ${$$(p.precio*n)}`),'',`Total: ${$$(total())}${envio?' + envío':''}`,'',`Nombre: ${$('cNom').value.trim()}`,`Entrega: ${$('cEnt').value}${envio?' en '+[val('cDir'),val('cLoc'),val('cProv'),val('cCp').toUpperCase()].filter(Boolean).join(', '):''}`,`Pago: ${$('cPago').value}`].join('\n')}
 function carrito(){const l=items();const c=l.reduce((s,i)=>s+i.n,0);$('cant').textContent=c
  $('barraCar').hidden=!c;document.body.classList.toggle('conbarra',!!c);$('bCant').textContent=c===1?'1 producto':c+' productos';$('bTot').textContent=$$(total())
- $('carItems').innerHTML=l.map(({k,p,n,nombre})=>`<div class="car"><div class="foto">${img(p)}</div><b>${esc(nombre)}</b><span>${$$(p.precio*n)}</span><div class="mm"><button class="b2" data-menos="${esc(k)}" aria-label="Quitar uno">−</button><b>${n}</b><button class="b2" data-sumar="${esc(k)}" aria-label="Sumar uno">+</button></div></div>`).join('')||'<p>Todavía no agregaste nada.</p>'
+ $('carItems').innerHTML=l.map(({k,p,f,n,nombre})=>`<div class="car"><div class="foto">${img(p,f)}</div><b>${esc(nombre)}</b><span>${$$(p.precio*n)}</span><div class="mm"><button class="b2" data-menos="${esc(k)}" aria-label="Quitar uno">−</button><b>${n}</b><button class="b2" data-sumar="${esc(k)}" aria-label="Sumar uno">+</button></div></div>`).join('')||'<p>Todavía no agregaste nada.</p>'
  $('carForm').style.display=l.length?'grid':'none';$('tot').textContent=$$(total());msj()}
 function msj(){if(ped.enviado&&ped.enviado!==firma(datosPedido()))ped=nuevoCod();const w=E.ajustes.wa;$('lLoc').hidden=$('masEnvio').hidden=$('cEnt').selectedIndex!==1;$('sinWa').hidden=!!w;$('previo').textContent=mensaje();$('enviar').hidden=!w;$('enviar').href=w?`https://wa.me/${w}?text=${encodeURIComponent(mensaje())}`:'#'}
 
@@ -64,6 +90,7 @@ for(const i of['cNom','cEnt','cDir','cLoc','cProv','cCp','cDni','cTel','cPago'])
 $('buscar').oninput=$('orden').onchange=tienda
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target.matches('dialog'))e.target.close();return}const d=b.dataset
  if('cat'in d){cat=d.cat;tipo='';tienda()}if('tipo'in d){tipo=d.tipo;tienda()}
+ if(d.col){elegir(d.col,d.v);[...document.querySelectorAll('[data-col]')].find(x=>x.dataset.col===d.col&&x.dataset.v===d.v)?.focus()}
  if(d.ver)detalle(d.ver);if(d.sumar)sumar(d.sumar)
  if(d.det){const v=document.querySelector('[name=var]:checked');$('dDet').close();sumar(d.det+(v?'|'+v.value:''))}
  if(d.menos){carro[d.menos]--;limpiarCarro();carrito()}})

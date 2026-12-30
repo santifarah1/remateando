@@ -29,7 +29,7 @@ function sanear(d){
  const cats=l(a.cats).map(t).filter(Boolean)
  return{version:VERSION,basura:d.basura&&typeof d.basura==='object'?d.basura:{},
  ajustes:{wa:/^549\d{10}$/.test(a.wa)?a.wa:'',envio:t(a.envio),cats,tipos:Object.fromEntries(cats.map(c=>[c,l(a.tipos?.[c]).map(t).filter(Boolean)])),muestra:!!a.muestra},
- productos:d.productos.filter(p=>p&&t(p.id)).map(p=>({id:p.id,nombre:t(p.nombre),cat:t(p.cat),tipo:t(p.tipo),precio:n(p.precio),stock:Math.floor(n(p.stock)),desc:t(p.desc),fotos:l(p.fotos).filter(f=>typeof f==='string'),dest:!!p.dest,visible:!!p.visible,variantes:l(p.variantes).filter(v=>v&&t(v.id)).map(v=>({id:v.id,nombre:t(v.nombre),stock:Math.floor(n(v.stock))}))}))}}
+ productos:d.productos.filter(p=>p&&t(p.id)).map(p=>({id:p.id,nombre:t(p.nombre),cat:t(p.cat),tipo:t(p.tipo),precio:n(p.precio),stock:Math.floor(n(p.stock)),desc:t(p.desc),fotos:l(p.fotos).filter(f=>typeof f==='string'),dest:!!p.dest,visible:!!p.visible,variantes:l(p.variantes).filter(v=>v&&t(v.id)).map(v=>({id:v.id,nombre:t(v.nombre),stock:Math.floor(n(v.stock)),foto:t(v.foto)}))}))}}
 
 /* Lectura pública, sin librerías: la tienda carga rápido y gasta una sola consulta por visita. */
 const RAIZ=(FB.emulador?'http://127.0.0.1:8080':'https://firestore.googleapis.com')+`/v1/projects/${FB.projectId}/databases/(default)/documents/`
@@ -44,11 +44,13 @@ async function bajarFoto(k){if(MEM.has(k))return MEM.get(k)
  try{c=await caches.open('remateando-fotos');r=await(await c.match(u))?.text()}catch{}
  if(!r){r=(await pedir('fotos/'+k))?.d?.stringValue;if(!r||!JPG.test(r))return null;try{await c?.put(u,new Response(r))}catch{}}
  if(!JPG.test(r))return null;MEM.set(k,r);return r}
-const ojo=new IntersectionObserver(es=>es.forEach(async e=>{if(!e.isIntersecting)return;const i=e.target;ojo.unobserve(i);try{const d=await bajarFoto(i.dataset.foto);if(d)i.src=d}catch{}}),{rootMargin:'300px'})
+const ojo=new IntersectionObserver(es=>es.forEach(async e=>{if(!e.isIntersecting)return;const i=e.target;ojo.unobserve(i);const k=i.dataset.foto;try{const d=await bajarFoto(k);if(d&&i.dataset.foto===k)i.src=d}catch{}}),{rootMargin:'300px'})
 new MutationObserver(()=>document.querySelectorAll('img[data-foto]:not([data-v])').forEach(i=>{i.dataset.v=1;ojo.observe(i)})).observe(document.body,{childList:true,subtree:true})
 const VACIA='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
 
 const prod=id=>E.productos.find(p=>p.id===id)
+/* La foto de un color, si tiene una asignada y sigue estando. */
+const fotoDe=(p,v)=>v?.foto&&p.fotos.includes(v.foto)?v.foto:null
 const stock=p=>p.variantes.length?p.variantes.reduce((s,v)=>s+v.stock,0):p.stock
 /* tam: "m" chica, "g" grande. */
 function foto(f,alt,tam='m'){const k=IDF.exec(f)?.[1];if(k)return`<img ${MEM.has(k+tam)?'':`data-foto="${k+tam}"`} src="${MEM.get(k+tam)||MEM.get(k+'m')||VACIA}" alt="${esc(alt)}">`;return/^img\/[\w-]+\.jpg$/.test(f)||JPG.test(f)?`<img src="${f}" alt="${esc(alt)}">`:''}

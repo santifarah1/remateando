@@ -29,13 +29,14 @@ const stOk=t=>/^\d{1,5}$/.test(t)
 const unicos=l=>[...new Map(l.map(c=>c.trim().slice(0,30)).filter(Boolean).reverse().map(c=>[norm(c),c])).values()].reverse()
 
 /* Una foto recién elegida es {g,m}; una ya guardada es "f:ID". */
-const minis=()=>$('minis').innerHTML=ed.fotos.map((f,i)=>`<div><div class="foto">${foto(f.m||f,'Foto '+(i+1))}</div>${i?`<button type="button" class="txt" data-port="${i}">Portada</button>`:''}<button type="button" class="txt mal" data-qf="${i}">Quitar</button></div>`).join('')
+const minis=()=>{leerVars();$('minis').innerHTML=ed.fotos.map((f,i)=>`<div><div class="foto">${foto(f.m||f,'Foto '+(i+1))}</div>${i?`<button type="button" class="txt" data-port="${i}">Portada</button>`:''}<button type="button" class="txt mal" data-qf="${i}">Quitar</button></div>`).join('');variantes()}
 const verP=()=>{const n=numero($('eP').value);$('verP').textContent=$('eP').value?(n>0?'Se va a ver así: '+$$(n):'Escribilo así: 25.000'):''}
 const tipos=()=>{const l=[...new Set([...(E.ajustes.tipos[$('eC2').value]||[]),...(ed.cat===$('eC2').value&&ed.tipo?[ed.tipo]:[])])];$('eT').innerHTML='<option value="">Sin tipo</option>'+l.map(t=>`<option>${esc(t)}</option>`).join('');$('eT').value=l.includes(ed.tipo)?ed.tipo:''}
-const variantes=()=>{$('vars').innerHTML=ed.variantes.map((v,i)=>`<div class="vf"><input data-vn="${i}" value="${esc(v.nombre)}" maxlength="30" placeholder="Negro" aria-label="Color o tamaño ${i+1}"><input data-vs="${i}" value="${esc(v.stock)}" inputmode="numeric" placeholder="Stock" aria-label="Stock de ${i+1}"><button type="button" class="b2 mal" data-qv="${i}" aria-label="Quitar ${i+1}">✕</button></div>`).join('');$('lS').hidden=!!ed.variantes.length}
-const leerVars=()=>{document.querySelectorAll('[data-vn]').forEach(i=>ed.variantes[i.dataset.vn].nombre=i.value.trim());document.querySelectorAll('[data-vs]').forEach(i=>ed.variantes[i.dataset.vs].stock=i.value.trim())}
+const variantes=()=>{$('vars').innerHTML=ed.variantes.map((v,i)=>`<div class="vf"><input data-vn="${i}" value="${esc(v.nombre)}" maxlength="30" placeholder="Negro" aria-label="Color o tamaño ${i+1}"><input data-vs="${i}" value="${esc(v.stock)}" inputmode="numeric" placeholder="Stock" aria-label="Stock de ${i+1}"><button type="button" class="b2 mal" data-qv="${i}" aria-label="Quitar ${i+1}">✕</button>${ed.fotos.length>1?`<div class="vfo" role="group" aria-label="Foto de ${esc(v.nombre||'este color')}"><span class="nota">Su foto</span>${ed.fotos.map((f,j)=>`<button type="button" data-vfo="${i}" data-j="${j}" aria-pressed="${v.foto===f}" aria-label="Foto ${j+1}">${foto(f.m||f,'')}</button>`).join('')}</div>`:''}</div>`).join('');$('lS').hidden=!!ed.variantes.length}
+const leerVars=()=>{document.querySelectorAll('[data-vn]').forEach(i=>{const v=ed.variantes[i.dataset.vn];if(v)v.nombre=i.value.trim()});document.querySelectorAll('[data-vs]').forEach(i=>{const v=ed.variantes[i.dataset.vs];if(v)v.stock=i.value.trim()})}
 
 function editar(p){const nuevo=!p;ed=p?structuredClone(p):{id:nid('p'),nombre:'',cat:E.ajustes.cats[0],tipo:'',precio:'',stock:1,desc:'',fotos:[],dest:false,visible:true,variantes:[]}
+ $('vars').innerHTML=''
  $('edT').textContent=nuevo?'Agregar producto':'Editar producto';$('eC2').innerHTML=[...new Set([...E.ajustes.cats,ed.cat])].map(c=>`<option>${esc(c)}</option>`).join('')
  $('eN').value=ed.nombre;$('eP').value=nuevo||!ed.precio?'':ed.precio.toLocaleString('es-AR');$('eS').value=ed.stock;$('eC2').value=ed.cat;$('eD').value=ed.desc;$('eV').checked=ed.visible;$('eX').checked=ed.dest;$('eE').textContent='';minis();verP();tipos();variantes();$('dEd').showModal();$('dEd').scrollTop=0}
 
@@ -53,8 +54,8 @@ $('fE').onsubmit=async e=>{e.preventDefault();leerVars();const pr=numero($('eP')
  :!vs.length&&!stOk(st)?['El stock tiene que ser un número, desde 0.','eS']:null
  if(er){$('eE').textContent=er[0];if(er[1])$(er[1]).focus();return}
  const f={...ed,fotos:[...ed.fotos],nombre,precio:pr,stock:vs.length?0:+st,variantes:vs.map(v=>({...v,stock:+v.stock})),cat:$('eC2').value,tipo:$('eT').value,desc:$('eD').value.trim(),visible:$('eV').checked,dest:$('eX').checked}
- const nuevo=!prod(f.id);$('eE').textContent='';$('gE').disabled=true
- try{await subirFotos(f);ed.fotos=[...f.fotos]}catch(x){$('eE').textContent='No se pudieron subir las fotos. '+motivo(x);$('gE').disabled=false;return}
+ const cual=vs.map(v=>ed.fotos.indexOf(v.foto)),nuevo=!prod(f.id);$('eE').textContent='';$('gE').disabled=true
+ try{await subirFotos(f);ed.fotos=[...f.fotos];f.variantes.forEach((v,i)=>vs[i].foto=v.foto=f.fotos[cual[i]]||'')}catch(x){$('eE').textContent='No se pudieron subir las fotos. '+motivo(x);$('gE').disabled=false;return}
  if(await cambiar(d=>{const i=d.productos.findIndex(p=>p.id===f.id);if(i<0)d.productos.unshift(f);else d.productos[i]=f})){$('dEd').close();aviso(nuevo?'Producto agregado':'Cambios guardados')}else $('eE').textContent='No se guardó. Fijate si tenés internet y probá de nuevo.'
  $('gE').disabled=false}
 
@@ -75,14 +76,14 @@ $('masivo').onclick=()=>{$('mC').innerHTML='<option value="">Todas</option>'+E.a
 /* Importar: archivo preparado con varios productos y sus fotos (formato en README). Se revisa entero antes de guardar nada. */
 let imp=null
 const deMuestra=()=>{const m=new Map(inicial().productos.map(p=>[p.id,p.nombre]));return E.productos.filter(p=>m.get(p.id)===p.nombre)}
-/* Un producto del archivo puede traer "reemplaza": nombres de los que vienen a juntarse en él. Solo se sacan los que nadie completó: sin precio, sin stock y ocultos. */
-const aSacar=(d,l)=>{const m=new Set(l.flatMap(p=>p.saca));return d.productos.filter(p=>m.has(norm(p.nombre))&&!p.precio&&!stock(p)&&!p.visible)}
+/* Un producto del archivo puede traer "reemplaza": nombres de los que vienen a juntarse en él. Solo se sacan los que nadie completó: sin stock, ocultos y sin precio (o con el mismo que trae el archivo). */
+const aSacar=(d,l)=>{return d.productos.filter(p=>!stock(p)&&!p.visible&&l.some(x=>x.saca.includes(norm(p.nombre))&&(!p.precio||p.precio===x.precio)))}
 function leerImp(x){if(x?.formato!=='productos-1'||!Array.isArray(x.productos)||!x.productos.length||x.productos.length>300)cortar('Ese archivo no es de productos.')
- const t=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'',ent=v=>Number.isInteger(v)&&v>=0&&v<1e5?v:0,rep=[],saca=p=>(Array.isArray(p?.reemplaza)?p.reemplaza:[]).slice(0,30).map(n=>norm(t(n,80))).filter(Boolean),van=new Set(aSacar(E,x.productos.map(p=>({saca:saca(p)})))),ya=new Set(E.productos.filter(p=>!van.has(p)).map(p=>norm(p.nombre)))
+ const t=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'',ent=v=>Number.isInteger(v)&&v>=0&&v<1e5?v:0,rep=[],saca=p=>(Array.isArray(p?.reemplaza)?p.reemplaza:[]).slice(0,30).map(n=>norm(t(n,80))).filter(Boolean),van=new Set(aSacar(E,x.productos.map(p=>({saca:saca(p),precio:p?.precio})))),ya=new Set(E.productos.filter(p=>!van.has(p)).map(p=>norm(p.nombre)))
  const l=x.productos.map((p,i)=>{const nombre=t(p?.nombre,80),cat=t(p?.cat,30);if(!nombre||!cat)cortar(`Al producto ${i+1} le falta el nombre o la categoría.`)
   const fotos=(Array.isArray(p.fotos)?p.fotos:[]).slice(0,4);if(fotos.some(f=>typeof f!=='string'||f.length>4e6||!JPG.test(f)))cortar(`Hay una foto que no sirve en “${nombre}”.`)
   const precio=typeof p.precio==='number'&&p.precio>0&&p.precio<1e9?p.precio:0
-  return{saca:saca(p),id:nid('p'),nombre,cat,tipo:t(p.tipo,30),precio,stock:ent(p.stock),desc:t(p.desc,800),fotos,dest:p.dest===true,visible:p.visible!==false&&precio>0,variantes:(Array.isArray(p.variantes)?p.variantes:[]).slice(0,30).map(v=>({id:nid('v'),nombre:t(v?.nombre,30),stock:ent(v?.stock)})).filter(v=>v.nombre)}})
+  return{saca:saca(p),id:nid('p'),nombre,cat,tipo:t(p.tipo,30),precio,stock:ent(p.stock),desc:t(p.desc,800),fotos,dest:p.dest===true,visible:p.visible!==false&&precio>0,variantes:(Array.isArray(p.variantes)?p.variantes:[]).slice(0,30).map(v=>({id:nid('v'),nombre:t(v?.nombre,30),stock:ent(v?.stock),foto:Number.isInteger(v?.foto)?v.foto:-1})).filter(v=>v.nombre)}})
   .filter(p=>{const k=norm(p.nombre);if(ya.has(k)){rep.push(p.nombre);return false}ya.add(k);return true})
  return{l,rep}}
 $('importar').onclick=()=>$('iF').click()
@@ -95,11 +96,11 @@ $('iF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 $('fImp').onsubmit=async e=>{e.preventDefault();const l=imp.l,b=$('impB').checked?new Set(deMuestra().map(p=>p.id)):new Set;$('gImp').disabled=true
  try{for(let i=0;i<l.length;i++){$('eImp').textContent=`Subiendo fotos: ${i+1} de ${l.length}. No cierres esta página.`;l[i].fotos=await Promise.all(l[i].fotos.map(async f=>JPG.test(f)?achicar(await abrirImg(f)):f));await subirFotos(l[i])}
  }catch(x){$('eImp').textContent='No se pudieron subir las fotos. '+motivo(x);$('gImp').disabled=false;return}
- const ok=await cambiar(d=>{const s=new Set(aSacar(d,l));d.productos=[...l.map(({saca,...p})=>p),...d.productos.filter(p=>!b.has(p.id)&&!s.has(p))];for(const p of l){if(!d.ajustes.cats.includes(p.cat))d.ajustes.cats.push(p.cat);const t=d.ajustes.tipos[p.cat]??=[];if(p.tipo&&!t.includes(p.tipo))t.push(p.tipo)}},`Importados: ${l.length}`)
+ const ok=await cambiar(d=>{const s=new Set(aSacar(d,l));d.productos=[...l.map(({saca,...p})=>({...p,variantes:p.variantes.map(v=>({...v,foto:p.fotos[v.foto]||''}))})),...d.productos.filter(p=>!b.has(p.id)&&!s.has(p))];for(const p of l){if(!d.ajustes.cats.includes(p.cat))d.ajustes.cats.push(p.cat);const t=d.ajustes.tipos[p.cat]??=[];if(p.tipo&&!t.includes(p.tipo))t.push(p.tipo)}},`Importados: ${l.length}`)
  if(ok){$('dImp').close();imp=null;ajustes()}else{$('eImp').textContent='No se guardó. Probá de nuevo.';$('gImp').disabled=false}}
 
 $('nuevo').onclick=()=>editar();$('eP').oninput=verP;$('eC2').onchange=tipos;$('buscarP').oninput=pintar
-$('masVar').onclick=()=>{leerVars();ed.variantes.push({id:nid('v'),nombre:'',stock:ed.variantes.length?'':$('eS').value.trim()});variantes();document.querySelector(`[data-vn="${ed.variantes.length-1}"]`).focus()}
+$('masVar').onclick=()=>{leerVars();ed.variantes.push({id:nid('v'),nombre:'',foto:'',stock:ed.variantes.length?'':$('eS').value.trim()});variantes();document.querySelector(`[data-vn="${ed.variantes.length-1}"]`).focus()}
 const TABS={tP:'sP',tO:'sO',tV:'sV',tA:'sA'}
 const tab=t=>{for(const k in TABS){$(TABS[k]).hidden=k!==t;$(k).ariaSelected=k===t}if(t==='tA')ajustes();if(t==='tO')traerPedidos();if(t==='tV')traerVentas()}
 for(const k in TABS)$(k).onclick=()=>tab(k)
@@ -182,6 +183,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.ocul){const v=!prod(d.ocul).visible;if(v&&!prod(d.ocul).precio){editar(prod(d.ocul));$('eE').textContent='Poné el precio y marcá “Mostrar en la tienda”.';return}cambiar(x=>el(x,d.ocul).visible=v,v?'Ya se ve en la tienda':'Oculto en la tienda')}
  if(d.bor){const n=prod(d.bor).nombre;cambiar(x=>x.productos=x.productos.filter(p=>p.id!==d.bor),`Borrado: ${n}`)}
  if(d.qf){ed.fotos.splice(+d.qf,1);minis()}if(d.port){ed.fotos.unshift(ed.fotos.splice(+d.port,1)[0]);minis()}
+ if(d.vfo){leerVars();const v=ed.variantes[d.vfo],f=ed.fotos[d.j];v.foto=v.foto===f?'':f;variantes();document.querySelector(`[data-vfo="${d.vfo}"][data-j="${d.j}"]`)?.focus()}
  if(d.qv){leerVars();ed.variantes.splice(+d.qv,1);variantes()}})
 
 /* Entrada */
