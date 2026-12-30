@@ -69,9 +69,12 @@ dialog::backdrop{background:#0c2f44aa}dialog>div,dialog>form{padding:20px;displa
 .car .foto{width:60px;grid-row:span 2}.car>b{grid-column:2/-1;line-height:1.3}.car>span{white-space:nowrap;font-size:16px;font-weight:800;color:var(--azul)}
 .mm{display:flex;align-items:center;gap:4px}.mm button{width:44px;padding:0}.mm b{min-width:24px;text-align:center}
 .total{display:flex;justify-content:space-between;font-size:22px;font-weight:800}
-.gal{position:relative}.fl{position:absolute;left:8px;top:calc(50% - 34px);width:44px;height:44px;min-height:44px;padding:0 0 4px;border-radius:50%;background:#fffffff0;color:var(--azul);font-size:28px;line-height:1;box-shadow:0 1px 6px #0c2f4455}.fl.der{left:auto;right:8px}.fl:disabled{visibility:hidden}
+.gal{position:relative;width:min(100%,46dvh);min-width:min(100%,240px);margin-inline:auto}.inf{display:grid;gap:16px;align-content:start}
+/* En pantallas anchas: la foto a un lado y los datos al otro. */
+@media(min-width:760px){#dDet{width:min(880px,calc(100% - 48px))}#det{--f:min(400px,58dvh);grid-template-columns:var(--f) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:32px;padding:24px}#det .gal{width:var(--f);min-width:0;grid-area:1/1/3/2}#det .cab{grid-area:1/2;align-items:start}#det .inf{grid-area:2/2}}
+.fl{position:absolute;left:8px;top:calc(50% - 34px);width:44px;height:44px;min-height:44px;padding:0 0 4px;border-radius:50%;background:#fffffff0;color:var(--azul);font-size:28px;line-height:1;box-shadow:0 1px 6px #0c2f4455}.fl.der{left:auto;right:8px}.fl:disabled{visibility:hidden}
 .ptos{display:flex;justify-content:center;gap:8px;height:24px;align-items:end}.ptos i{width:9px;height:9px;border-radius:50%;background:#a9bac4}.ptos .si{background:var(--azul);transform:scale(1.25)}
-.tira{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;gap:8px}.tira::-webkit-scrollbar{display:none}.p .foto,.tira .foto{aspect-ratio:3/4}.tira .foto{max-height:62dvh;background:var(--hueso)}.tira .foto img:not(.arte){position:absolute;inset:0;object-fit:contain}.tira .foto{flex:0 0 100%;scroll-snap-align:center}
+.tira{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;gap:8px}.tira::-webkit-scrollbar{display:none}.p .foto,.tira .foto{aspect-ratio:3/4}.tira .foto{background:var(--hueso)}.tira .foto img:not(.arte){position:absolute;inset:0;object-fit:contain}.tira .foto{flex:0 0 100%;scroll-snap-align:center}
 .minis{display:flex;flex-wrap:wrap;gap:8px}.minis div{width:96px}.minis button{width:100%;font-size:14px;padding:4px}
 #previo{white-space:pre-wrap;background:var(--hueso);padding:12px;border-radius:8px;font-size:15px;overflow-wrap:anywhere}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--azul2);color:#fff;border-radius:8px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;z-index:20;width:max-content;max-width:calc(100% - 24px);min-height:52px;border:0;margin:0;inset-block-start:auto}
