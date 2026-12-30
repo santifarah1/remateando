@@ -1,0 +1,10 @@
+.git
+.wrangler
+.assetsignore
+.gitignore
+node_modules
+wrangler.jsonc
+README.md
+firestore.rules
+fuente
+pruebas

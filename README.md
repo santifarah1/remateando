@@ -17,6 +17,6 @@
 - Pruebas de las reglas: `pruebas/reglas.mjs`, con el emulador de Firebase.
 
 ## Publicación
-La tienda se publica con Cloudflare Pages, conectado a este repositorio: cada cambio que entra a `main` se publica solo. No hay que compilar nada (sin comando de build, carpeta de salida `/`). `_headers` tiene las cabeceras de seguridad.
+La tienda se publica con Cloudflare Workers, conectado a este repositorio: cada cambio que entra a `main` se publica solo, con `npx wrangler deploy` y sin comando de build. `wrangler.jsonc` dice qué se publica, `.assetsignore` qué queda afuera y `_headers` tiene las cabeceras de seguridad.
 
 Al cambiar la dirección, actualizar las tres menciones en `index.html` (canonical, og:url y og:image).
