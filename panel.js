@@ -75,25 +75,27 @@ $('masivo').onclick=()=>{$('mC').innerHTML='<option value="">Todas</option>'+E.a
 /* Importar: archivo preparado con varios productos y sus fotos (formato en README). Se revisa entero antes de guardar nada. */
 let imp=null
 const deMuestra=()=>{const m=new Map(inicial().productos.map(p=>[p.id,p.nombre]));return E.productos.filter(p=>m.get(p.id)===p.nombre)}
+/* Un producto del archivo puede traer "reemplaza": nombres de los que vienen a juntarse en él. Solo se sacan los que nadie completó: sin precio, sin stock y ocultos. */
+const aSacar=(d,l)=>{const m=new Set(l.flatMap(p=>p.saca));return d.productos.filter(p=>m.has(norm(p.nombre))&&!p.precio&&!stock(p)&&!p.visible)}
 function leerImp(x){if(x?.formato!=='productos-1'||!Array.isArray(x.productos)||!x.productos.length||x.productos.length>300)cortar('Ese archivo no es de productos.')
- const t=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'',ent=v=>Number.isInteger(v)&&v>=0&&v<1e5?v:0,ya=new Set(E.productos.map(p=>norm(p.nombre))),rep=[]
+ const t=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'',ent=v=>Number.isInteger(v)&&v>=0&&v<1e5?v:0,rep=[],saca=p=>(Array.isArray(p?.reemplaza)?p.reemplaza:[]).slice(0,30).map(n=>norm(t(n,80))).filter(Boolean),van=new Set(aSacar(E,x.productos.map(p=>({saca:saca(p)})))),ya=new Set(E.productos.filter(p=>!van.has(p)).map(p=>norm(p.nombre)))
  const l=x.productos.map((p,i)=>{const nombre=t(p?.nombre,80),cat=t(p?.cat,30);if(!nombre||!cat)cortar(`Al producto ${i+1} le falta el nombre o la categoría.`)
   const fotos=(Array.isArray(p.fotos)?p.fotos:[]).slice(0,4);if(fotos.some(f=>typeof f!=='string'||f.length>4e6||!JPG.test(f)))cortar(`Hay una foto que no sirve en “${nombre}”.`)
   const precio=typeof p.precio==='number'&&p.precio>0&&p.precio<1e9?p.precio:0
-  return{id:nid('p'),nombre,cat,tipo:t(p.tipo,30),precio,stock:ent(p.stock),desc:t(p.desc,800),fotos,dest:p.dest===true,visible:p.visible!==false&&precio>0,variantes:(Array.isArray(p.variantes)?p.variantes:[]).slice(0,30).map(v=>({id:nid('v'),nombre:t(v?.nombre,30),stock:ent(v?.stock)})).filter(v=>v.nombre)}})
+  return{saca:saca(p),id:nid('p'),nombre,cat,tipo:t(p.tipo,30),precio,stock:ent(p.stock),desc:t(p.desc,800),fotos,dest:p.dest===true,visible:p.visible!==false&&precio>0,variantes:(Array.isArray(p.variantes)?p.variantes:[]).slice(0,30).map(v=>({id:nid('v'),nombre:t(v?.nombre,30),stock:ent(v?.stock)})).filter(v=>v.nombre)}})
   .filter(p=>{const k=norm(p.nombre);if(ya.has(k)){rep.push(p.nombre);return false}ya.add(k);return true})
  return{l,rep}}
 $('importar').onclick=()=>$('iF').click()
 $('iF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return
  try{if(f.size>4e7)cortar('El archivo es demasiado grande.');let x;try{x=JSON.parse(await f.text())}catch{cortar('Ese archivo no se puede leer.')}
-  imp=leerImp(x);const oc=imp.l.filter(p=>!p.visible).length,m=deMuestra()
-  $('impR').textContent=imp.l.length?`Se van a agregar ${imp.l.length} productos.${oc?` ${oc} quedan ocultos hasta que los completes y los muestres.`:''}${imp.rep.length?` ${imp.rep.length} ya estaban y no se repiten.`:''}`:'Todos esos productos ya están cargados.'
-  $('impL').innerHTML=imp.l.map(p=>`<li>${esc(p.nombre)}${p.precio?`, ${$$(p.precio)}`:', sin precio'}</li>`).join('');$('impM').hidden=!m.length;$('impB').checked=false;$('impM').lastElementChild.textContent=`Borrar los ${m.length} productos de muestra`;$('gImp').disabled=!imp.l.length;$('eImp').textContent='';$('dImp').showModal()
+  imp=leerImp(x);const oc=imp.l.filter(p=>!p.visible).length,m=deMuestra(),sa=aSacar(E,imp.l).length
+  $('impR').textContent=imp.l.length?`Se van a agregar ${imp.l.length} productos.${oc?` ${oc} quedan ocultos hasta que los completes y los muestres.`:''}${imp.rep.length?` ${imp.rep.length} ya estaban y no se repiten.`:''}${sa?` Reemplazan a ${sa} que estaban sueltos y sin completar.`:''}`:'Todos esos productos ya están cargados.'
+  $('impL').innerHTML=imp.l.map(p=>`<li>${esc(p.nombre)}${p.variantes.length?` (${esc(p.variantes.map(v=>v.nombre).join(', '))})`:''}${p.precio?`, ${$$(p.precio)}`:', sin precio'}</li>`).join('');$('impM').hidden=!m.length;$('impB').checked=false;$('impM').lastElementChild.textContent=`Borrar los ${m.length} productos de muestra`;$('gImp').disabled=!imp.l.length;$('eImp').textContent='';$('dImp').showModal()
  }catch(x){aviso(x.aviso||'No se pudo leer el archivo.')}}
 $('fImp').onsubmit=async e=>{e.preventDefault();const l=imp.l,b=$('impB').checked?new Set(deMuestra().map(p=>p.id)):new Set;$('gImp').disabled=true
  try{for(let i=0;i<l.length;i++){$('eImp').textContent=`Subiendo fotos: ${i+1} de ${l.length}. No cierres esta página.`;l[i].fotos=await Promise.all(l[i].fotos.map(async f=>JPG.test(f)?achicar(await abrirImg(f)):f));await subirFotos(l[i])}
  }catch(x){$('eImp').textContent='No se pudieron subir las fotos. '+motivo(x);$('gImp').disabled=false;return}
- const ok=await cambiar(d=>{d.productos=[...l,...d.productos.filter(p=>!b.has(p.id))];for(const p of l){if(!d.ajustes.cats.includes(p.cat))d.ajustes.cats.push(p.cat);const t=d.ajustes.tipos[p.cat]??=[];if(p.tipo&&!t.includes(p.tipo))t.push(p.tipo)}},`Importados: ${l.length}`)
+ const ok=await cambiar(d=>{const s=new Set(aSacar(d,l));d.productos=[...l.map(({saca,...p})=>p),...d.productos.filter(p=>!b.has(p.id)&&!s.has(p))];for(const p of l){if(!d.ajustes.cats.includes(p.cat))d.ajustes.cats.push(p.cat);const t=d.ajustes.tipos[p.cat]??=[];if(p.tipo&&!t.includes(p.tipo))t.push(p.tipo)}},`Importados: ${l.length}`)
  if(ok){$('dImp').close();imp=null;ajustes()}else{$('eImp').textContent='No se guardó. Probá de nuevo.';$('gImp').disabled=false}}
 
 $('nuevo').onclick=()=>editar();$('eP').oninput=verP;$('eC2').onchange=tipos;$('buscarP').oninput=pintar
