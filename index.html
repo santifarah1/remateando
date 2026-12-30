@@ -17,10 +17,10 @@
 <meta property="og:image" content="https://santifarah1.github.io/remateando/img/compartir.jpg?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Logo de ReMATEando sobre el puente entre Viedma y Patagones">
 <meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=9">
+<link rel="stylesheet" href="estilo.css?v=10">
 </head>
 <body>
-<header><div class="w"><a href="#tienda"><img src="img/logo.jpg?v=9" alt="">ReMATEando</a>
+<header><div class="w"><a href="#tienda"><img src="img/logo.jpg?v=10" alt="">ReMATEando</a>
 <button class="sol" id="verCarrito">Carrito <span id="cant">0</span></button></div></header>
 
 <main id="vTienda">
@@ -59,16 +59,20 @@
 <p class="sr" id="voz" role="status"></p>
 <dialog id="dDet" aria-label="Producto"><div id="det"></div></dialog>
 <dialog id="dCar" aria-label="Carrito"><div><div class="cab"><h2>Tu pedido</h2><button class="b2" data-cerrar>Cerrar</button></div><div id="carItems"></div>
-<div id="carForm" style="display:grid;gap:16px"><label>Tu nombre<input id="cNom" maxlength="60" autocomplete="name"></label>
+<div id="carForm" style="display:grid;gap:16px"><label>Nombre y apellido<input id="cNom" maxlength="60" autocomplete="name"></label>
 <label>Entrega<select id="cEnt"><option>Retiro en Viedma o Patagones</option><option>Envío a domicilio</option></select></label>
-<label id="lLoc" hidden>Localidad y provincia<input id="cLoc" maxlength="80"></label>
+<div id="lLoc" class="envio" hidden><p class="nota">Para la etiqueta del paquete. Solo lo ve ReMATEando.</p>
+<label>Calle, número, piso y depto<input id="cDir" maxlength="100" autocomplete="street-address"></label>
+<label>Localidad<input id="cLoc" maxlength="60" autocomplete="address-level2"></label>
+<div class="dos"><label>Provincia<select id="cProv" autocomplete="address-level1"><option value="">Elegí</option><option>Buenos Aires</option><option>CABA</option><option>Catamarca</option><option>Chaco</option><option>Chubut</option><option>Córdoba</option><option>Corrientes</option><option>Entre Ríos</option><option>Formosa</option><option>Jujuy</option><option>La Pampa</option><option>La Rioja</option><option>Mendoza</option><option>Misiones</option><option>Neuquén</option><option>Río Negro</option><option>Salta</option><option>San Juan</option><option>San Luis</option><option>Santa Cruz</option><option>Santa Fe</option><option>Santiago del Estero</option><option>Tierra del Fuego</option><option>Tucumán</option></select></label><label>Código postal<input id="cCp" maxlength="8" autocomplete="postal-code"></label></div>
+<div class="dos"><label>DNI<input id="cDni" inputmode="numeric" maxlength="12" autocomplete="off"></label><label>Teléfono<input id="cTel" type="tel" maxlength="20" autocomplete="tel"></label></div></div>
 <label>Forma de pago<select id="cPago"><option>Transferencia</option><option>Mercado Pago</option><option>Efectivo</option></select></label>
 <div id="sinWa" hidden><p class="nota">Falta cargar el número de WhatsApp. Así va a llegar el mensaje:</p><div id="previo"></div></div>
-<p class="nota">Al pedir, ReMATEando recibe tu nombre y tu pedido para prepararlo.</p>
+<p class="nota">Al pedir, ReMATEando recibe tus datos y tu pedido para prepararlo.</p>
 <button class="txt" id="vaciar">Vaciar carrito</button>
 <div id="carPie"><div class="total"><span>Total <small id="masEnvio" hidden>+ envío</small></span><span id="tot"></span></div><p class="mal" id="eC" role="alert"></p><a class="b wa" id="enviar" target="_blank" rel="noopener" href="#">Pedir por WhatsApp</a></div></div></div></dialog>
-<script src="config.js?v=9"></script>
-<script src="comun.js?v=9"></script>
-<script src="tienda.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="comun.js?v=10"></script>
+<script src="tienda.js?v=10"></script>
 </body>
 </html>

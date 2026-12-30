@@ -26,6 +26,10 @@ export function abrir(FB){
    return{datos:n,rev:rev+1}})),
   pedidos:async()=>lista(await getDocs(query(peds,orderBy('nuevo','desc'),limit(100)))),
   ventas:async(a,b)=>lista(await getDocs(query(peds,where('vendido','>=',a),where('vendido','<',b),orderBy('vendido','desc'),limit(1000)))),
+  /* Ventas con datos de envío ya viejos, para borrarlos. */
+  viejas:async f=>lista(await getDocs(query(peds,where('datos','<',f),orderBy('datos'),limit(100)))),
+  /* Datos del remitente: van en pedidos porque ahí solo lee el vendedor. El catálogo es público. */
+  remitente:async()=>{const s=await getDoc(doc(db,'pedidos','remitente'));return s.exists()?s.data():{}},
   tirar:id=>deleteDoc(doc(db,'pedidos',id)),
   reponer:(id,d)=>setDoc(doc(db,'pedidos',id),d),
   subir:(id,d)=>setDoc(doc(db,'fotos',id),{d}),
