@@ -1,0 +1,6 @@
+{
+  // Publica la tienda en Cloudflare. "name" tiene que ser igual al nombre del proyecto allá.
+  "name": "remateando",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./" }
+}
