@@ -1,0 +1,78 @@
+:root{--azul:#12405a;--azul2:#0c2f44;--cielo:#a9d5ec;--sol:#f4b731;--cuero:#8a4320;--papel:#fff;--hueso:#eef5f9;--tinta:#13242e;--gris:#4c616d;--linea:#cddde6;--mal:#a92a1c;--wa:#176b3a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;color-scheme:light;background:var(--papel);color:var(--tinta);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Alfa Slab One",Rockwell,Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,5vw,40px);color:var(--azul)}
+p{margin:0}img,svg{display:block;max-width:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.b{border:0;border-radius:8px;min-height:44px;padding:8px 16px;background:var(--azul);color:#fff;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.b2{background:var(--hueso);color:var(--azul)}.sol{background:var(--sol);color:var(--azul2)}.wa{background:var(--wa)}.txt{background:none;color:var(--azul);text-decoration:underline;padding-inline:8px}.mal{color:var(--mal)}
+button:active,.b:active{transform:scale(.97)}button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--sol);outline-offset:2px;box-shadow:0 0 0 2px var(--azul2)}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid #7f98a6;border-radius:8px;background:#fff}
+label{display:block;font-weight:700}label>input,label>select,label>textarea{font-weight:400;margin-top:4px}
+.w{max-width:1200px;margin:auto;padding-inline:16px}.nota{color:var(--gris);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--azul);color:#fff;position:sticky;top:0;z-index:5}
+header .w{display:flex;align-items:center;gap:12px;height:64px}
+header a{color:#fff;text-decoration:none;font:400 20px "Alfa Slab One",Rockwell,serif;display:flex;align-items:center;gap:8px;margin-right:auto}
+header img{width:44px;border-radius:50%}
+.hero{background:var(--cielo);position:relative;overflow:hidden}
+.hero .w{position:relative;display:grid;gap:16px;justify-items:center;text-align:center;padding-block:32px 150px}
+.hero img{width:min(230px,56vw);border-radius:50%;box-shadow:0 8px 28px #0c2f4455}
+.hero h1{font-size:clamp(32px,6vw,52px);line-height:1.05;color:var(--azul2);max-width:16ch}
+.hero p{font-size:18px;max-width:40ch}
+.hero svg{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:max(100%,900px);max-width:none;height:170px}
+@media(min-width:760px){.hero .w{grid-template-columns:1fr auto;justify-items:start;text-align:left;align-items:center;padding-block:48px 190px;column-gap:48px}.hero img{width:330px;grid-column:2;grid-row:1}.hero svg{height:210px}}
+
+.cats{display:flex;gap:16px;overflow-x:auto;padding:24px 4px 12px}
+.cats button{flex:none;background:none;color:var(--tinta);display:grid;justify-items:center;gap:4px;padding:4px;font-size:15px;width:92px}
+.cats i{width:76px;height:76px;border-radius:50%;overflow:hidden;border:3px solid var(--linea);display:grid;place-items:center;background:var(--azul);color:#fff;font:400 15px "Alfa Slab One",serif}
+.cats img{width:100%;height:100%;object-fit:cover;transform:scale(1.05)}
+.cats [aria-pressed=true]{color:var(--azul);text-decoration:underline;text-underline-offset:4px}.cats [aria-pressed=true] i{border-color:var(--sol);box-shadow:0 0 0 3px var(--azul)}
+.barra{display:grid;gap:12px;margin-block:12px 24px}@media(min-width:640px){.barra{grid-template-columns:1fr 220px}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:24px 16px;padding-bottom:56px}
+@media(min-width:760px){.grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:32px 24px}}
+.p{display:flex;flex-direction:column;gap:8px}
+.p>button:first-child{padding:0;background:none;color:inherit;display:block;text-align:left;font-weight:700}
+.foto{aspect-ratio:1;width:100%;border-radius:8px;overflow:hidden;background:var(--cielo);display:grid;place-items:center;position:relative}
+.foto img{width:100%;height:100%;object-fit:cover}.foto img.arte{width:78%;height:78%;border-radius:50%}
+.foto svg{width:56%}.foto b{position:absolute;left:8px;top:8px;background:var(--sol);color:var(--azul2);font-size:13px;padding:2px 8px;border-radius:4px}
+.p h3{font:700 16px/1.3 "Nunito Sans",sans-serif;margin-top:8px}.precio{font-size:21px;font-weight:800;color:var(--azul)}
+.p>.pie{margin-top:auto;display:grid;gap:8px}
+
+.como{background:var(--azul);color:#fff;padding-block:48px}.como h2{color:#fff;margin-bottom:24px}
+.como ol{list-style:none;margin:0;padding:0;display:grid;gap:24px}@media(min-width:760px){.como ol{grid-template-columns:repeat(3,1fr);gap:40px}}
+.como h3{color:var(--sol);font-size:22px;margin-bottom:8px}
+footer{background:var(--azul2);color:#fff;padding-block:32px}footer .w{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center}footer a{color:#fff;display:inline-flex;min-height:44px;align-items:center}footer a{margin-left:auto}
+
+#vPanel{padding-block:24px 64px;max-width:860px}
+.tit{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.aviso{background:#fdf0cd;padding:12px 16px;border-radius:8px;margin-bottom:24px;font-size:15px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{flex:1}.tabs [aria-selected=false]{background:var(--hueso);color:var(--azul)}
+.fila{display:grid;grid-template-columns:72px 1fr;gap:4px 12px;padding-block:16px;border-bottom:1px solid var(--linea)}
+.fila .foto{grid-row:span 2;width:72px;align-self:start}.fila.off .foto{opacity:.45}
+.fila .ac{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fila .ac button{flex:1 1 auto;padding-inline:12px}
+.form{display:grid;gap:16px;max-width:560px}.dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ck{display:flex;align-items:center;gap:12px;min-height:44px}.ck input{width:24px;min-height:24px;margin:0;accent-color:var(--azul)}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100% - 24px));max-height:92dvh;color:var(--tinta);background:#fff;box-shadow:0 12px 48px #0c2f4466}
+dialog::backdrop{background:#0c2f44aa}dialog>div,dialog>form{padding:20px;display:grid;gap:16px}
+.cab{display:flex;justify-content:space-between;align-items:center;gap:12px}.cab h2{font-size:26px}
+.car{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding-block:12px;border-bottom:1px solid var(--linea)}
+.car .foto{width:64px}.mm{display:flex;align-items:center;gap:4px}.mm button{width:44px;padding:0}.mm b{min-width:24px;text-align:center}
+.total{display:flex;justify-content:space-between;font-size:22px;font-weight:800}
+.tira{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px}.tira .foto{flex:0 0 100%;scroll-snap-align:center}
+.minis{display:flex;flex-wrap:wrap;gap:8px}.minis div{width:96px}.minis button{width:100%;font-size:14px;padding:4px}
+#previo{white-space:pre-wrap;background:var(--hueso);padding:12px;border-radius:8px;font-size:15px;overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--azul2);color:#fff;border-radius:8px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;z-index:20;width:max-content;max-width:calc(100% - 24px);min-height:52px;border:0;margin:0;inset-block-start:auto}
+#toast:not(:popover-open){display:none}
+.tipos{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 12px}.tipos button{flex:none;background:var(--hueso);color:var(--azul)}.tipos [aria-pressed=true]{background:var(--azul);color:#fff}
+.vars{border:0;padding:0;margin:0}.vars legend{font-weight:700;padding:0;margin-bottom:8px}.vars div{display:flex;flex-wrap:wrap;gap:8px}
+.vars label{position:relative;font-weight:400}.vars input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.vars span{display:flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid #7f98a6;border-radius:8px}
+.vars input:checked+span{background:var(--azul);color:#fff;border-color:var(--azul);font-weight:800}.vars input:disabled+span{opacity:.5;text-decoration:line-through}
+.vars input:focus-visible+span{outline:3px solid var(--sol);outline-offset:2px}
+.vf{display:grid;grid-template-columns:1fr 84px 44px;gap:8px;margin-bottom:8px}.vf button{padding:0}
