@@ -22,9 +22,9 @@ La tienda se publica con Cloudflare Workers, conectado a este repositorio: cada 
 Al cambiar la dirección, actualizar las tres menciones en `index.html` (canonical, og:url y og:image).
 
 ## Importar productos
-El botón Importar del panel recibe un `.json` así. Sin precio, el producto queda oculto. Los que ya existen con el mismo nombre no se repiten. Con `"reemplaza": ["Mate rojo", "Mate negro"]` un producto ocupa el lugar de esos sueltos, solo si siguen sin precio, sin stock y ocultos.
+El botón Importar del panel recibe un `.json` así. Sin precio, el producto queda oculto. Los que ya existen con el mismo nombre no se repiten. Con `"reemplaza": ["Mate rojo", "Mate negro"]` un producto ocupa el lugar de esos sueltos, solo si siguen ocultos, sin stock y sin precio (o con el mismo precio). En un color, `foto` es la posición de su foto en la lista, desde 0.
 
 ```
 {"formato": "productos-1", "productos": [{"nombre": "Mate", "cat": "Mates", "tipo": "Madera", "precio": 30000, "stock": 2,
-  "desc": "", "visible": true, "fotos": ["data:image/jpeg;base64,..."], "variantes": [{"nombre": "Azul", "stock": 1}]}]}
+  "desc": "", "visible": true, "fotos": ["data:image/jpeg;base64,..."], "variantes": [{"nombre": "Azul", "stock": 1, "foto": 0}]}]}
 ```
