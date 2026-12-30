@@ -18,7 +18,7 @@ const el=(d,id)=>d.productos.find(p=>p.id===id)||cortar('Ese producto ya no est�
 
 function pintar(){if(!E)return;const q=norm($('buscarP').value.trim()),nt=E.productos.length,nv=E.productos.filter(p=>p.visible).length
  $('cuenta').textContent=`${nt===1?'Hay 1 producto':`Hay ${nt} productos`}: ${nv} en la tienda y ${nt-nv} ocultos.`;$('mTodos').disabled=nv===nt;$('oTodos').disabled=!nv;$('bTodos').disabled=!nt
- $('lista').innerHTML=E.productos.filter(p=>norm([p.nombre,p.cat,p.tipo].join(' ')).includes(q)).map(p=>{const s=stock(p),i=esc(p.id);return`<div class="fila ${p.visible?'':'off'}"><div class="foto">${img(p)}</div><b>${esc(p.nombre)}</b><span>${p.precio?$$(p.precio):'<b class="mal">falta el precio</b>'}, ${s?`stock ${s}`:'<b class="mal">sin stock</b>'}${p.visible?'':', oculto'}${p.variantes.length?`<br><span class="nota">${p.variantes.map(v=>`${esc(v.nombre)} ${v.stock}`).join(', ')}</span>`:''}</span><div class="ac"><button data-ed="${i}">Editar</button><button class="b2" data-vendi="${i}" ${s?'':'disabled'}>Vendí uno</button><button class="b2" data-ocul="${i}">${p.visible?'Ocultar':'Mostrar'}</button><button class="b2 mal" data-bor="${i}">Borrar</button></div></div>`}).join('')||'<p style="padding-block:24px">No hay productos para mostrar.</p>'}
+ $('lista').innerHTML=E.productos.filter(p=>norm([p.nombre,p.cat,p.tipo].join(' ')).includes(q)).map(p=>{const s=stock(p),i=esc(p.id);return`<div class="fila ${p.visible?'':'off'}"><div class="foto">${img(p)}</div><b>${esc(p.nombre)}</b><span>${p.precio?$$(p.precio):'<b class="mal">falta el precio</b>'}, ${s?`stock ${s}`:'<b class="mal">sin stock</b>'}${p.visible?'':', oculto'}${p.variantes.length?`<br><span class="nota">${p.variantes.map(v=>`${esc(v.nombre)} ${v.stock}`).join(', ')}</span>`:''}</span><div class="ac"><button data-ed="${i}">Editar</button><button class="b2" data-vendi="${i}" ${s?'':'disabled'}>Vendí uno</button><button class="b2" data-ocul="${i}">${p.visible?'Ocultar':'Mostrar'}</button>${p.visible?`<button class="b2" data-link="${i}">Copiar link</button>`:''}<button class="b2 mal" data-bor="${i}">Borrar</button></div></div>`}).join('')||'<p style="padding-block:24px">No hay productos para mostrar.</p>'}
 function ajustes(){const a=E.ajustes;$('aWa').value=a.wa.replace(/^549/,'');$('aEnvio').value=a.envio;$('aCats').value=a.cats.map(c=>c+(a.tipos[c]?.length?': '+a.tipos[c].join(', '):'')).join('\n');$('aMuestra').checked=a.muestra;$('eA').textContent=''}
 
 /* 25.000 / 25000 / 25.000,50 / 25000.50 */
@@ -182,7 +182,11 @@ async function traerVentas(){const h=new Date(),a=new Date(h.getFullYear(),h.get
  }catch(e){if(m0===mes)$('mesR').textContent=e.code==='permission-denied'?'Falta publicar las reglas nuevas en Firebase.':'No se pudieron traer las ventas.'}}
 $('mesA').onclick=()=>{mes--;traerVentas()};$('mesS').onclick=()=>{mes++;traerVentas()}
 
+/* Link directo a un producto, para mandar por Instagram o WhatsApp. */
+async function copiar(t){try{await navigator.clipboard.writeText(t);return true}catch{}
+ const x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;opacity:0';document.body.append(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch{}x.remove();return ok}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset
+ if(d.link){const u=new URL('./?p='+encodeURIComponent(d.link),location.href).href;copiar(u).then(ok=>aviso(ok?`Link copiado: ${prod(d.link)?.nombre}`:`No se pudo copiar. El link es ${u}`))}
  if(d.ed)editar(prod(d.ed))
  if(d.vendi){const p=prod(d.vendi);if(p.variantes.length){$('venT').textContent='¿Cuál vendiste?';$('venP').hidden=true;$('ven').innerHTML=p.variantes.map(v=>`<button class="b2" data-vp="${esc(p.id)}" data-vv="${esc(v.id)}" ${v.stock?'':'disabled'}>${esc(v.nombre)}, quedan ${v.stock}</button>`).join('');$('dVen').showModal()}else vendi(d.vendi)}
  if(d.vp){$('dVen').close();vendi(d.vp,d.vv)}

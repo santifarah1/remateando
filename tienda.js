@@ -100,6 +100,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){
  if(d.det){const v=document.querySelector('[name=var]:checked');$('dDet').close();sumar(d.det+(v?'|'+v.value:''))}
  if(d.menos){carro[d.menos]--;limpiarCarro();carrito()}})
 /* Mientras no exista el catálogo en la base se ven los productos de muestra. */
+/* Link directo: ?p=ID abre ese producto. Se saca de la dirección para que no se vuelva a abrir al recargar. */
+function abrirLink(){const u=new URL(location.href),id=u.searchParams.get('p');if(!id)return;u.searchParams.delete('p');history.replaceState(null,'',u);const p=prod(id);if(p&&seVe(p))detalle(id);else aviso('Ese producto ya no está a la venta. Mirá los demás.')}
 async function cargar(){$('grid').innerHTML='<p>Cargando productos…</p>'
- try{E=await leerCatalogo()||inicial();pintar()}catch{$('grid').innerHTML='<div><p style="margin-bottom:12px">No pudimos cargar los productos. Fijate si tenés internet.</p><button id="otra">Probar de nuevo</button></div>';$('otra').onclick=cargar}}
+ try{E=await leerCatalogo()||inicial();pintar();abrirLink()}catch{$('grid').innerHTML='<div><p style="margin-bottom:12px">No pudimos cargar los productos. Fijate si tenés internet.</p><button id="otra">Probar de nuevo</button></div>';$('otra').onclick=cargar}}
 cargar()
