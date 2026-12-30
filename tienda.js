@@ -53,8 +53,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){
  if(d.ver)detalle(d.ver);if(d.sumar)sumar(d.sumar)
  if(d.det){const v=document.querySelector('[name=var]:checked');$('dDet').close();sumar(d.det+(v?'|'+v.value:''))}
  if(d.menos){carro[d.menos]--;limpiarCarro();carrito()}})
-let d='';for(let x=60;x<1440;x+=220)d+=`M${x} 134V60M${x+14} 134V60M${x-110} 126Q${x-60} 118 ${x} 62M${x+14} 62Q${x+70} 118 ${x+110} 126`+[24,48,72].map(k=>`M${x-k} ${64+k*.72}V126M${x+14+k} ${64+k*.72}V126`).join('')
-$('puente').setAttribute('d',d)
 /* Mientras no exista el catálogo en la base se ven los productos de muestra. */
 async function cargar(){$('grid').innerHTML='<p>Cargando productos…</p>'
  try{E=await leerCatalogo()||inicial();pintar()}catch{$('grid').innerHTML='<div><p style="margin-bottom:12px">No pudimos cargar los productos. Fijate si tenés internet.</p><button id="otra">Probar de nuevo</button></div>';$('otra').onclick=cargar}}

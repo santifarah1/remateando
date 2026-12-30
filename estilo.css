@@ -21,12 +21,13 @@ header .w{display:flex;align-items:center;gap:12px;height:64px}
 header a{color:#fff;text-decoration:none;font:400 20px "Alfa Slab One",Rockwell,serif;display:flex;align-items:center;gap:8px;margin-right:auto}
 header img{width:44px;border-radius:50%}
 .hero{background:var(--cielo);position:relative;overflow:hidden}
-.hero .w{position:relative;padding-block:24px 104px}
+.hero .w{position:relative;padding-block:24px calc(22.2vw + 12px)}
 .hero h1{font-size:clamp(30px,6vw,48px);line-height:1.05;color:var(--azul2);max-width:18ch}
 .hero p{font-size:17px;max-width:40ch}
-.hero .w>div{gap:8px!important}.hero .w>img{display:none}
-.hero svg{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:max(100%,720px);max-width:none;height:100px}
-@media(min-width:760px){.hero .w{display:flex;align-items:center;justify-content:space-between;gap:48px;padding-block:32px 150px}.hero .w>img{display:block;width:210px;border-radius:50%;box-shadow:0 8px 28px #0c2f4455}.hero p{font-size:18px}.hero svg{height:150px}}
+.hero .w>div{gap:8px!important}
+/* El puente entero abajo; en pantallas anchas pasa al costado del título. */
+.pChico,.pAncho{position:absolute;left:0;bottom:0;width:100%;max-width:none}.pAncho{display:none;height:210px}
+@media(min-width:1200px){.hero{background:linear-gradient(to top,#2f789f 60px,var(--cielo) 60px)}.hero .w{padding-block:44px 128px}.hero p{font-size:18px}.pChico{display:none}.pAncho{display:block}}
 .cats{display:flex;gap:16px;overflow-x:auto;padding:16px 4px 8px}
 .cats button{flex:none;background:none;color:var(--tinta);display:grid;justify-items:center;gap:4px;padding:4px;font-size:15px;width:92px}
 .cats i{width:76px;height:76px;border-radius:50%;overflow:hidden;border:3px solid var(--linea);display:grid;place-items:center;background:var(--azul);color:#fff;font:400 15px "Alfa Slab One",serif}
