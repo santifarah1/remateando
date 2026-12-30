@@ -15,3 +15,8 @@
 - Al cambiar un `.js` o el `.css`, subir el número de `?v=` en los dos HTML.
 - Para rehacer `nube.js`: `npm i firebase@13.5.1 esbuild` y `npx esbuild fuente/nube.js --bundle --minify --format=iife --global-name=Nube --outfile=nube.js`.
 - Pruebas de las reglas: `pruebas/reglas.mjs`, con el emulador de Firebase.
+
+## Publicación
+La tienda se publica con Cloudflare Pages, conectado a este repositorio: cada cambio que entra a `main` se publica solo. No hay que compilar nada (sin comando de build, carpeta de salida `/`). `_headers` tiene las cabeceras de seguridad.
+
+Al cambiar la dirección, actualizar las tres menciones en `index.html` (canonical, og:url y og:image).
