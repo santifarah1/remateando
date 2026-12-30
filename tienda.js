@@ -1,8 +1,11 @@
+/* Vista previa del vendedor: muestra también lo oculto. No se puede comprar. */
+const PREVIA=new URLSearchParams(location.search).has('previa'),seVe=p=>PREVIA||p.visible
+if(PREVIA){document.body.classList.add('previa');document.querySelector('main').insertAdjacentHTML('beforebegin','<div class="previo" role="status"><span id="prevT">Vista previa</span><a href="panel.html">Volver al panel</a></div>')}
 let cat='',tipo='',carro={}
 try{const c=JSON.parse(localStorage.getItem(CLAVE+'-carro'));if(c&&typeof c==='object')carro=c}catch{}
 
 /* Clave del carrito: "producto" o "producto|variante". */
-function linea(k){const[id,v]=k.split('|'),p=prod(id);if(!p||!p.visible)return null
+function linea(k){const[id,v]=k.split('|'),p=prod(id);if(!p||!seVe(p))return null
  if(p.variantes.length){const x=p.variantes.find(x=>x.id===v);return x?{k,p,f:fotoDe(p,x)||p.fotos[0],max:x.stock,nombre:`${p.nombre} (${x.nombre})`}:null}
  return v?null:{k,p,f:p.fotos[0],max:p.stock,nombre:p.nombre}}
 function limpiarCarro(){for(const k in carro){const l=linea(k),n=l?Math.min(carro[k],l.max):0;if(n>0)carro[k]=n;else delete carro[k]}try{localStorage.setItem(CLAVE+'-carro',JSON.stringify(carro))}catch{}}
@@ -17,6 +20,7 @@ const colorDe=(p,q='')=>p.variantes.find(v=>v.id===elegido[p.id])||q&&p.variante
 const sinSt=v=>v.stock?'':', sin stock'
 function opciones(p,v){if(!v)return'';const c=p.variantes.every(tono)
  return`<div class="cols${c?'':' txts'}" role="group" aria-label="Color o tamaño de ${esc(p.nombre)}">${p.variantes.map(x=>`<button data-col="${esc(p.id)}" data-v="${esc(x.id)}" aria-pressed="${x===v}" class="${x.stock?'':'no'}" ${c?`aria-label="${esc(x.nombre+sinSt(x))}" title="${esc(x.nombre)}"`:''}>${c?`<i style="background:${tono(x)}"></i>`:esc(x.nombre)}</button>`).join('')}</div>${c?`<span class="nom">${esc(v.nombre+sinSt(v))}</span>`:''}`}
+const precio=p=>p.precio?$$(p.precio):'Falta el precio'
 const cartel=s=>!s?'<b>Sin stock</b>':s===1?'<b>Queda uno</b>':''
 const comprar=(p,v)=>{const s=v?v.stock:p.stock;return`<button data-sumar="${esc(p.id+(v?'|'+v.id:''))}" class="b2" ${s?'':'disabled'} aria-label="${s?'Agregar':'Sin stock'}: ${esc(p.nombre+(v?' '+v.nombre:''))}">${s?'Agregar':'Sin stock'}</button>`}
 /* Cambia solo esa tarjeta. La foto anterior queda hasta que baja la nueva. */
@@ -29,19 +33,20 @@ async function elegir(id,vid){const p=prod(id),v=p?.variantes.find(v=>v.id===vid
  if(src&&elegido[id]===vid){ojo.unobserve(i);delete i.dataset.foto;i.src=src}}
 
 function tienda(){if(!E)return
- const vis=E.productos.filter(p=>p.visible),cs=E.ajustes.cats.filter(c=>vis.some(p=>p.cat===c));if(cat&&!cs.includes(cat))cat=tipo=''
+ const vis=E.productos.filter(seVe),cs=E.ajustes.cats.filter(c=>vis.some(p=>p.cat===c));if(cat&&!cs.includes(cat))cat=tipo=''
  $('cats').innerHTML=['',...cs].map(c=>`<button data-cat="${esc(c)}" aria-pressed="${c===cat}">${esc(c||'Todo')}</button>`).join('')
  const ts=cat?(E.ajustes.tipos[cat]||[]).filter(t=>vis.some(p=>p.cat===cat&&p.tipo===t)):[];if(tipo&&!ts.includes(tipo))tipo=''
  $('tipos').hidden=ts.length<2;$('tipos').innerHTML=['',...ts].map(t=>`<button data-tipo="${esc(t)}" aria-pressed="${t===tipo}">${esc(t||'Todos')}</button>`).join('')
  const q=norm($('buscar').value.trim()),o=$('orden').value
  const l=vis.filter(p=>(!cat||p.cat===cat)&&(!tipo||p.tipo===tipo)&&norm([p.nombre,p.cat,p.tipo,p.desc,...p.variantes.map(v=>v.nombre)].join(' ')).includes(q))
  l.sort((a,b)=>o==='menor'?a.precio-b.precio:o==='mayor'?b.precio-a.precio:(stock(b)>0)-(stock(a)>0)||b.dest-a.dest)
- $('grid').innerHTML=l.map(p=>{const v=colorDe(p,q);return`<article class="p" data-p="${esc(p.id)}"><button data-ver="${esc(p.id)}"><span class="foto">${img(p,fotoDe(p,v)||p.fotos[0])}${cartel(v?v.stock:p.stock)}</span><h3>${esc(p.nombre)}</h3></button><div class="ops">${opciones(p,v)}</div><div class="pie"><span class="precio">${$$(p.precio)}</span><div class="compra">${comprar(p,v)}</div></div></article>`}).join('')||'<p>No encontramos nada con esa búsqueda.</p>'
+ $('grid').innerHTML=l.map(p=>{const v=colorDe(p,q);return`<article class="p" data-p="${esc(p.id)}"><button data-ver="${esc(p.id)}"><span class="foto">${img(p,fotoDe(p,v)||p.fotos[0])}${cartel(v?v.stock:p.stock)}</span><h3>${esc(p.nombre)}</h3></button><div class="ops">${opciones(p,v)}</div><div class="pie"><span class="precio">${precio(p)}</span><div class="compra">${comprar(p,v)}</div></div></article>`}).join('')||(vis.length?'<p>No encontramos nada con esa búsqueda.</p>':'<p>Estamos preparando los productos. Volvé en un rato.</p>')
+ if(PREVIA){const n=E.productos.filter(p=>p.visible).length;$('prevT').textContent=`Vista previa. Hoy se ven ${n} de ${vis.length}.`}
  $('txtEnvio').textContent=E.ajustes.envio;$('muestra').hidden=!E.ajustes.muestra}
 
 /* En el celular avisa la barra de abajo; en pantallas anchas, un cartelito. */
 const ancha=matchMedia('(min-width:760px)')
-function sumar(k){const l=linea(k);if(!l)return;const t=(carro[k]||0)+1
+function sumar(k){if(PREVIA)return aviso('Es una vista previa. Acá no se puede comprar.');const l=linea(k);if(!l)return;const t=(carro[k]||0)+1
  if(t>l.max)return aviso(l.max===1?'Hay uno solo y ya está en tu carrito.':`Hay ${l.max} y ya están en tu carrito.`)
  carro[k]=t;limpiarCarro();carrito();if($('dCar').open)return
  $('voz').textContent=`Agregado: ${l.nombre}. ${$('cant').textContent} en el pedido.`
@@ -49,7 +54,7 @@ function sumar(k){const l=linea(k);if(!l)return;const t=(carro[k]||0)+1
  $('barraCar').classList.remove('suma');void $('barraCar').offsetWidth;$('barraCar').classList.add('suma')}
 
 function detalle(id){const p=prod(id);if(!p)return;const v=colorDe(p,norm($('buscar').value.trim())),s=v?v.stock:p.stock;if(v&&!elegido[id])elegir(id,v.id)
- $('det').innerHTML=`<div class="cab"><h2>${esc(p.nombre)}</h2><button class="b2" data-cerrar>Cerrar</button></div><div class="tira" tabindex="0">${(p.fotos.length?p.fotos:[undefined]).map(f=>`<div class="foto">${img(p,f,'g')}</div>`).join('')}</div>${p.fotos.length>1?`<p class="nota">Deslizá para ver las ${p.fotos.length} fotos.</p>`:''}<span class="precio">${$$(p.precio)}</span>${p.variantes.length?`<fieldset class="vars"><legend>Elegí uno</legend><div>${p.variantes.map(x=>`<label><input type="radio" name="var" value="${esc(x.id)}" ${x===v?'checked':''}><span class="${x.stock?'':'no'}">${tono(x)?`<i style="background:${tono(x)}"></i>`:''}${esc(x.nombre)}</span></label>`).join('')}</div></fieldset>`:''}<p style="white-space:pre-line">${esc(p.desc)}</p><button data-det="${esc(p.id)}" ${s?'':'disabled'}>${txtDet(v,s)}</button>`
+ $('det').innerHTML=`<div class="cab"><h2>${esc(p.nombre)}</h2><button class="b2" data-cerrar>Cerrar</button></div><div class="tira" tabindex="0">${(p.fotos.length?p.fotos:[undefined]).map(f=>`<div class="foto">${img(p,f,'g')}</div>`).join('')}</div>${p.fotos.length>1?`<p class="nota">Deslizá para ver las ${p.fotos.length} fotos.</p>`:''}<span class="precio">${precio(p)}</span>${p.variantes.length?`<fieldset class="vars"><legend>Elegí uno</legend><div>${p.variantes.map(x=>`<label><input type="radio" name="var" value="${esc(x.id)}" ${x===v?'checked':''}><span class="${x.stock?'':'no'}">${tono(x)?`<i style="background:${tono(x)}"></i>`:''}${esc(x.nombre)}</span></label>`).join('')}</div></fieldset>`:''}<p style="white-space:pre-line">${esc(p.desc)}</p><button data-det="${esc(p.id)}" ${s?'':'disabled'}>${txtDet(v,s)}</button>`
  $('dDet').showModal();irA(p,v,'instant')
  /* Al deslizar hasta la foto de un color, ese color queda elegido. */
  let t;const ti=$('det').querySelector('.tira');if(v)ti.onscroll=()=>{clearTimeout(t);t=setTimeout(()=>{const f=p.fotos[Math.round(ti.scrollLeft/(ti.clientWidth+8))],x=p.variantes.find(x=>x.foto===f),r=$('det').querySelector('[name=var]:checked');if(!x||p.variantes.find(y=>y.id===r?.value)?.foto===f)return;marcar(p,x)},140)}}

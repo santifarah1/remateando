@@ -16,7 +16,8 @@ function cambiar(fn,txt,o={}){ocupado(1);const t=cola.then(async()=>{
  return true}).catch(e=>{if(e.falta&&o.falla)o.falla(e.falta);else aviso(motivo(e));return false}).finally(()=>ocupado(-1));cola=t;return t}
 const el=(d,id)=>d.productos.find(p=>p.id===id)||cortar('Ese producto ya no está.')
 
-function pintar(){if(!E)return;const q=norm($('buscarP').value.trim())
+function pintar(){if(!E)return;const q=norm($('buscarP').value.trim()),nt=E.productos.length,nv=E.productos.filter(p=>p.visible).length
+ $('cuenta').textContent=`${nt===1?'Hay 1 producto':`Hay ${nt} productos`}: ${nv} en la tienda y ${nt-nv} ocultos.`;$('mTodos').disabled=nv===nt;$('oTodos').disabled=!nv;$('bTodos').disabled=!nt
  $('lista').innerHTML=E.productos.filter(p=>norm([p.nombre,p.cat,p.tipo].join(' ')).includes(q)).map(p=>{const s=stock(p),i=esc(p.id);return`<div class="fila ${p.visible?'':'off'}"><div class="foto">${img(p)}</div><b>${esc(p.nombre)}</b><span>${p.precio?$$(p.precio):'<b class="mal">falta el precio</b>'}, ${s?`stock ${s}`:'<b class="mal">sin stock</b>'}${p.visible?'':', oculto'}${p.variantes.length?`<br><span class="nota">${p.variantes.map(v=>`${esc(v.nombre)} ${v.stock}`).join(', ')}</span>`:''}</span><div class="ac"><button data-ed="${i}">Editar</button><button class="b2" data-vendi="${i}" ${s?'':'disabled'}>Vendí uno</button><button class="b2" data-ocul="${i}">${p.visible?'Ocultar':'Mostrar'}</button><button class="b2 mal" data-bor="${i}">Borrar</button></div></div>`}).join('')||'<p style="padding-block:24px">No hay productos para mostrar.</p>'}
 function ajustes(){const a=E.ajustes;$('aWa').value=a.wa.replace(/^549/,'');$('aEnvio').value=a.envio;$('aCats').value=a.cats.map(c=>c+(a.tipos[c]?.length?': '+a.tipos[c].join(', '):'')).join('\n');$('aMuestra').checked=a.muestra;$('eA').textContent=''}
 
@@ -72,6 +73,14 @@ const delMas=(d=E,c=$('mC').value)=>d.productos.filter(p=>p.precio>0&&(!c||p.cat
 $('fM').oninput=()=>{const p=delMas()[0],n=pct();$('mV').textContent=p&&n?`${delMas().length} productos. Ejemplo: ${p.nombre} pasa de ${$$(p.precio)} a ${$$(nuevoP(p))}.`:'Se redondea a la centena.'}
 $('fM').onsubmit=e=>{e.preventDefault();const n=pct();if(!n||n<=-90||n>500)return $('eM').textContent='Poné un porcentaje, por ejemplo 10 o -10.';const l=delMas();if(!l.length)return $('eM').textContent='No hay productos en esa categoría.';$('dMas').close();const c=$('mC').value;cambiar(d=>delMas(d,c).forEach(p=>p.precio=nuevoP(p,n)),`Precios cambiados: ${l.length}`)}
 $('masivo').onclick=()=>{$('mC').innerHTML='<option value="">Todas</option>'+E.ajustes.cats.map(c=>`<option>${esc(c)}</option>`).join('');$('mP').value='';$('eM').textContent='';$('fM').oninput();$('dMas').showModal()}
+
+/* Para todos a la vez. Sin precio no se puede vender, así que esos siguen ocultos. */
+$('mTodos').onclick=()=>{const l=E.productos.filter(p=>!p.visible),s=l.filter(p=>p.precio>0).length,f=l.length-s,falta=f===1?'A 1 le falta el precio y sigue oculto.':`A ${f} les falta el precio y siguen ocultos.`
+ if(!s)return aviso(falta);cambiar(d=>d.productos.forEach(p=>{if(p.precio>0)p.visible=true}),`Mostrados: ${s}.${f?' '+falta:''}`)}
+$('oTodos').onclick=()=>cambiar(d=>d.productos.forEach(p=>p.visible=false),'Todos ocultos. La tienda quedó vacía.')
+$('bTodos').onclick=()=>{const n=E.productos.length;$('borT').textContent=`Se ${n===1?'borra 1 producto':`borran ${n} productos`}, con sus fotos, precios y stock. Los pedidos y las ventas quedan.`;$('gBor').textContent=n===1?'Borrar 1 producto':`Borrar ${n} productos`;$('borI').value='';$('gBor').disabled=true;$('dBor').showModal();$('borI').focus()}
+$('borI').oninput=()=>$('gBor').disabled=norm($('borI').value.trim())!=='borrar'
+$('fBor').onsubmit=async e=>{e.preventDefault();if($('gBor').disabled)return;const n=E.productos.length;$('gBor').disabled=true;if(await cambiar(d=>{d.productos=[]},`Borrados: ${n}`))$('dBor').close();else $('gBor').disabled=false}
 
 /* Importar: archivo preparado con varios productos y sus fotos (formato en README). Se revisa entero antes de guardar nada. */
 let imp=null
