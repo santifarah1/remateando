@@ -110,11 +110,21 @@ function vendi(id,v){const p=prod(id),x=v&&p.variantes.find(x=>x.id===v),k=v?id+
 async function descartar(ps){try{for(const p of ps)await N.tirar(p.id);peds=peds.filter(p=>!ps.includes(p));verPedidos();aviso(ps.length>1?'Pedidos descartados':'Pedido descartado',async()=>{try{for(const p of ps)await N.reponer(p.id,p.crudo)}catch(e){aviso(motivo(e))}traerPedidos()})}catch(e){aviso(motivo(e));traerPedidos()}}
 $('tirarTodos').onclick=()=>descartar([...peds])
 
+/* Papel para el paquete. Al imprimir se ve solo #recibo (ver @media print). */
+async function imprimir(p){const w=E.ajustes.wa.replace(/^549(\d{4})(\d{6})$/,'$1 $2'),dato=(t,v)=>v?`<p><b>${t}:</b> ${esc(v)}</p>`:''
+ $('recibo').innerHTML=`<header><img src="img/logo.jpg?v=9" alt=""><div><h1>Comprobante de compra</h1><p>${p.cuando?p.cuando.toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'}):''}${p.cod?`<br>Pedido ${esc(p.cod)}`:''}</p></div></header>
+ ${dato('Cliente',p.nom)}${dato('Entrega',[p.ent,p.loc].filter(Boolean).join(', '))}${dato('Pago',p.pago)}
+ <table><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody>${p.l.map(i=>`<tr><td>${esc(i.nom||'Producto')}</td><td>${i.n}</td><td>${$$(i.p)}</td><td>${$$(i.p*i.n)}</td></tr>`).join('')}</tbody></table>
+ <p class="tot">Total: ${$$(suma(p.l))}</p>${p.ent.startsWith('Env')?'<p>El envío no está incluido en el total.</p>':''}
+ <footer><p><b>¡Gracias por tu compra!</b></p><p>${w?`WhatsApp ${esc(w)}, `:''}Instagram remateando__</p><p>Documento no válido como factura</p></footer>`
+ try{await $('recibo').querySelector('img').decode()}catch{}
+ window.print()}
+
 async function traerVentas(){const h=new Date(),a=new Date(h.getFullYear(),h.getMonth()+mes,1),b=new Date(h.getFullYear(),h.getMonth()+mes+1,1),m0=mes
  $('mesT').textContent=a.toLocaleDateString('es-AR',{month:'long',year:'numeric'});$('mesS').disabled=mes>=0;$('mesR').textContent='Cargando…';$('ventas').innerHTML=''
  try{const l=(await N.ventas(a,b)).map(leerPed);if(m0!==mes)return;vtas=l;const t=l.reduce((s,p)=>s+suma(p.l),0)
   $('mesR').textContent=`${$$(t)} en ${l.length} ${l.length===1?'venta':'ventas'}`
-  $('ventas').innerHTML=l.map(p=>`<div class="ped"><div class="cab"><b>${esc(p.nom||(p.man?'Venta directa':'Venta'))}</b><span class="nota">${hora(p.cuando)}</span></div>${lineas(p)}<div class="cab"><b>${$$(suma(p.l))}</b><button class="txt mal" data-anu="${esc(p.id)}">Anular</button></div></div>`).join('')||'<p style="padding-block:24px">No hay ventas en este mes.</p>'
+  $('ventas').innerHTML=l.map(p=>`<div class="ped"><div class="cab"><b>${esc(p.nom||(p.man?'Venta directa':'Venta'))}</b><span class="nota">${hora(p.cuando)}</span></div>${lineas(p)}<div class="cab"><b>${$$(suma(p.l))}</b><span><button class="b2" data-imp="${esc(p.id)}">Imprimir</button><button class="txt mal" data-anu="${esc(p.id)}">Anular</button></span></div></div>`).join('')||'<p style="padding-block:24px">No hay ventas en este mes.</p>'
  }catch(e){if(m0===mes)$('mesR').textContent=e.code==='permission-denied'?'Falta publicar las reglas nuevas en Firebase.':'No se pudieron traer las ventas.'}}
 $('mesA').onclick=()=>{mes--;traerVentas()};$('mesS').onclick=()=>{mes++;traerVentas()}
 
@@ -125,6 +135,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.conf){const p=peds.find(p=>p.id===d.conf);if(p){b.disabled=true;confirmar(p).finally(()=>b.disabled=false)}}
  if(d.igual){$('dVen').close();const p=peds.find(p=>p.id===d.igual);if(p)confirmar(p,false)}
  if(d.desc){const p=peds.find(p=>p.id===d.desc);if(p)descartar([p])}
+ if(d.imp){const p=vtas.find(p=>p.id===d.imp);if(p)imprimir(p)}
  if(d.anu){b.disabled=true;anular(d.anu).finally(()=>b.disabled=false)}
  if(d.ocul){const v=!prod(d.ocul).visible;cambiar(x=>el(x,d.ocul).visible=v,v?'Ya se ve en la tienda':'Oculto en la tienda')}
  if(d.bor){const n=prod(d.bor).nombre;cambiar(x=>x.productos=x.productos.filter(p=>p.id!==d.bor),`Borrado: ${n}`)}
