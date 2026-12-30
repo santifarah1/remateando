@@ -16,12 +16,17 @@ function tienda(){if(!E)return
  const q=norm($('buscar').value.trim()),o=$('orden').value
  const l=vis.filter(p=>(!cat||p.cat===cat)&&(!tipo||p.tipo===tipo)&&norm([p.nombre,p.cat,p.tipo,p.desc,...p.variantes.map(v=>v.nombre)].join(' ')).includes(q))
  l.sort((a,b)=>o==='menor'?a.precio-b.precio:o==='mayor'?b.precio-a.precio:(stock(b)>0)-(stock(a)>0)||b.dest-a.dest)
- $('grid').innerHTML=l.map(p=>{const s=stock(p),v=p.variantes.length;return`<article class="p"><button data-ver="${esc(p.id)}"><span class="foto">${img(p)}${!s?'<b>Sin stock</b>':s===1?'<b>Queda uno</b>':''}</span><h3>${esc(p.nombre)}</h3></button><div class="pie"><span class="precio">${$$(p.precio)}</span><button ${v?'data-ver':'data-sumar'}="${esc(p.id)}" ${s?'':'disabled'}>${!s?'Sin stock':v?'Elegir':'Agregar'}</button></div></article>`}).join('')||'<p>No encontramos nada con esa búsqueda.</p>'
+ $('grid').innerHTML=l.map(p=>{const s=stock(p),v=p.variantes.length;return`<article class="p"><button data-ver="${esc(p.id)}"><span class="foto">${img(p)}${!s?'<b>Sin stock</b>':s===1?'<b>Queda uno</b>':''}</span><h3>${esc(p.nombre)}</h3></button><div class="pie"><span class="precio">${$$(p.precio)}</span><button ${v?'data-ver':'data-sumar'}="${esc(p.id)}" class="b2" ${s?'':'disabled'}>${!s?'Sin stock':v?'Elegir':'Agregar'}</button></div></article>`}).join('')||'<p>No encontramos nada con esa búsqueda.</p>'
  $('txtEnvio').textContent=E.ajustes.envio;$('muestra').hidden=!E.ajustes.muestra}
 
+/* En el celular avisa la barra de abajo; en pantallas anchas, un cartelito. */
+const ancha=matchMedia('(min-width:760px)')
 function sumar(k){const l=linea(k);if(!l)return;const t=(carro[k]||0)+1
  if(t>l.max)return aviso(l.max===1?'Hay uno solo y ya está en tu carrito.':`Hay ${l.max} y ya están en tu carrito.`)
- carro[k]=t;limpiarCarro();carrito();if(!$('dCar').open)aviso('Agregado al carrito')}
+ carro[k]=t;limpiarCarro();carrito();if($('dCar').open)return
+ $('voz').textContent=`Agregado: ${l.nombre}. ${$('cant').textContent} en el pedido.`
+ if(ancha.matches)return aviso('Agregado al carrito')
+ $('barraCar').classList.remove('suma');void $('barraCar').offsetWidth;$('barraCar').classList.add('suma')}
 
 function detalle(id){const p=prod(id);if(!p)return;const s=stock(p),prim=p.variantes.find(v=>v.stock)
  $('det').innerHTML=`<div class="cab"><h2>${esc(p.nombre)}</h2><button class="b2" data-cerrar>Cerrar</button></div><div class="tira" tabindex="0">${(p.fotos.length?p.fotos:[undefined]).map(f=>`<div class="foto">${img(p,f,'g')}</div>`).join('')}</div>${p.fotos.length>1?`<p class="nota">Deslizá para ver las ${p.fotos.length} fotos.</p>`:''}<span class="precio">${$$(p.precio)}</span>${p.variantes.length?`<fieldset class="vars"><legend>Elegí uno</legend><div>${p.variantes.map(v=>`<label><input type="radio" name="var" value="${esc(v.id)}" ${v.stock?'':'disabled'} ${v===prim?'checked':''}><span>${esc(v.nombre)}</span></label>`).join('')}</div></fieldset>`:''}<p style="white-space:pre-line">${esc(p.desc)}</p><button data-det="${esc(p.id)}" ${s?'':'disabled'}>${s?'Agregar al carrito':'Sin stock'}</button>`
@@ -30,13 +35,14 @@ function detalle(id){const p=prod(id);if(!p)return;const s=stock(p),prim=p.varia
 const items=()=>Object.entries(carro).map(([k,n])=>({...linea(k),n}))
 const total=()=>items().reduce((s,{p,n})=>s+p.precio*n,0)
 function mensaje(){const envio=$('cEnt').selectedIndex===1;return['¡Hola ReMATEando! Quiero hacer este pedido:','',...items().map(({p,n,nombre})=>`• ${n} x ${nombre}: ${$$(p.precio*n)}`),'',`Total: ${$$(total())}${envio?' + envío':''}`,'',`Nombre: ${$('cNom').value.trim()}`,`Entrega: ${$('cEnt').value}${envio?' en '+$('cLoc').value.trim():''}`,`Pago: ${$('cPago').value}`].join('\n')}
-function carrito(){const l=items();$('cant').textContent=l.reduce((s,i)=>s+i.n,0)
- $('carItems').innerHTML=l.map(({k,p,n,nombre})=>`<div class="car"><div class="foto">${img(p)}</div><div><b>${esc(nombre)}</b><br>${$$(p.precio*n)}</div><div class="mm"><button class="b2" data-menos="${esc(k)}" aria-label="Quitar uno">−</button><b>${n}</b><button class="b2" data-sumar="${esc(k)}" aria-label="Sumar uno">+</button></div></div>`).join('')||'<p>Todavía no agregaste nada.</p>'
+function carrito(){const l=items();const c=l.reduce((s,i)=>s+i.n,0);$('cant').textContent=c
+ $('barraCar').hidden=!c;document.body.classList.toggle('conbarra',!!c);$('bCant').textContent=c===1?'1 producto':c+' productos';$('bTot').textContent=$$(total())
+ $('carItems').innerHTML=l.map(({k,p,n,nombre})=>`<div class="car"><div class="foto">${img(p)}</div><b>${esc(nombre)}</b><span>${$$(p.precio*n)}</span><div class="mm"><button class="b2" data-menos="${esc(k)}" aria-label="Quitar uno">−</button><b>${n}</b><button class="b2" data-sumar="${esc(k)}" aria-label="Sumar uno">+</button></div></div>`).join('')||'<p>Todavía no agregaste nada.</p>'
  $('carForm').style.display=l.length?'grid':'none';$('tot').textContent=$$(total());msj()}
-function msj(){const w=E.ajustes.wa;$('lLoc').hidden=$('cEnt').selectedIndex!==1;$('sinWa').hidden=!!w;$('previo').textContent=mensaje();$('enviar').hidden=!w;$('enviar').href=w?`https://wa.me/${w}?text=${encodeURIComponent(mensaje())}`:'#'}
+function msj(){const w=E.ajustes.wa;$('lLoc').hidden=$('masEnvio').hidden=$('cEnt').selectedIndex!==1;$('sinWa').hidden=!!w;$('previo').textContent=mensaje();$('enviar').hidden=!w;$('enviar').href=w?`https://wa.me/${w}?text=${encodeURIComponent(mensaje())}`:'#'}
 
 /* Al abrir el carrito vuelve a mirar precios y stock, por si cambiaron mientras elegía. */
-$('verCarrito').onclick=async()=>{if(!E)return;carrito();$('dCar').showModal();if(Date.now()-leido<30000)return
+$('barraCar').onclick=$('verCarrito').onclick=async()=>{if(!E)return;carrito();$('dCar').showModal();if(Date.now()-leido<30000)return
  try{const d=await leerCatalogo();if(!d)return;const a=[total(),$('cant').textContent].join();E=d;pintar();if(a!==[total(),$('cant').textContent].join())aviso('Cambió el precio o el stock. Revisá tu pedido.')}catch{}}
 $('vaciar').onclick=()=>{const a={...carro};carro={};pintar();$('dCar').close();aviso('Carrito vacío',()=>{carro=a;pintar()})}
 $('enviar').onclick=e=>{const f=!$('cNom').value.trim()?['Poné tu nombre.','cNom']:$('cEnt').selectedIndex===1&&!$('cLoc').value.trim()?['Poné a dónde va el envío.','cLoc']:null;$('eC').textContent=f?f[0]:'';if(f){e.preventDefault();$(f[1]).focus()}}
