@@ -28,18 +28,18 @@ header img{width:44px;border-radius:50%}
 /* El puente entero abajo; en pantallas anchas pasa al costado del título. */
 .pChico,.pAncho{position:absolute;left:0;bottom:0;width:100%;max-width:none}.pAncho{display:none;height:210px}
 @media(min-width:1200px){.hero{background:linear-gradient(to top,#2f789f 60px,var(--cielo) 60px)}.hero .w{padding-block:44px 128px}.hero p{font-size:18px}.pChico{display:none}.pAncho{display:block}}
-.cats{display:flex;gap:16px;overflow-x:auto;padding:16px 4px 8px}
-.cats button{flex:none;background:none;color:var(--tinta);display:grid;justify-items:center;gap:4px;padding:4px;font-size:15px;width:92px}
-.cats i{width:76px;height:76px;border-radius:50%;overflow:hidden;border:3px solid var(--linea);display:grid;place-items:center;background:var(--azul);color:#fff;font:400 15px "Alfa Slab One",serif}
-.cats img{width:100%;height:100%;object-fit:cover;transform:scale(1.05)}
-.cats [aria-pressed=true]{color:var(--azul);text-decoration:underline;text-underline-offset:4px}.cats [aria-pressed=true] i{border-color:var(--sol);box-shadow:0 0 0 3px var(--azul)}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px 0 8px}
+.cats button{min-height:52px;padding:8px 4px;overflow-wrap:anywhere;background:var(--cielo);color:var(--azul2);font:400 clamp(12.5px,3.9vw,17px)/1.1 "Alfa Slab One",Rockwell,serif}
+.cats [aria-pressed=true]{background:var(--azul);color:#fff;box-shadow:inset 0 -5px var(--sol)}
+@media(min-width:760px){.cats{display:flex;flex-wrap:wrap;gap:12px;padding-top:24px}.cats button{flex:none;min-width:128px;min-height:60px;padding-inline:24px;font-size:20px}}
+@media(hover:hover){.cats [aria-pressed=false]:hover{background:#8fc5e2}}
 .barra{display:grid;grid-template-columns:1fr 136px;gap:8px;margin-block:8px 16px}@media(min-width:640px){.barra{grid-template-columns:1fr 220px;gap:12px}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:24px 16px;padding-bottom:56px}
 @media(min-width:760px){.grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:32px 24px}}
 .p{display:flex;flex-direction:column;gap:8px}
 .p>button:first-child{padding:0;background:none;color:inherit;display:block;text-align:left;font-weight:700}
 .foto{aspect-ratio:1;width:100%;border-radius:8px;overflow:hidden;background:var(--cielo);display:grid;place-items:center;position:relative}
-.foto img{width:100%;height:100%;object-fit:cover}.foto img.arte{width:78%;height:78%;border-radius:50%}
+.foto img{width:100%;height:100%;object-fit:cover}.foto img.arte{width:46%;height:46%}
 .foto svg{width:56%}.foto b{position:absolute;left:8px;top:8px;background:var(--sol);color:var(--azul2);font-size:13px;padding:2px 8px;border-radius:4px}
 .p h3{font:700 16px/1.3 "Nunito Sans",sans-serif;margin-top:8px}.precio{font-size:21px;font-weight:800;color:var(--azul)}
 .p>.pie{margin-top:auto;display:grid;gap:8px}
