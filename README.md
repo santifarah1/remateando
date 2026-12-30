@@ -17,7 +17,12 @@
 - Pruebas de las reglas: `pruebas/reglas.mjs`, con el emulador de Firebase.
 
 ## Publicación
-La tienda se publica con Cloudflare Workers, conectado a este repositorio: cada cambio que entra a `main` se publica solo, con `npx wrangler deploy` y sin comando de build. `wrangler.jsonc` dice qué se publica, `.assetsignore` qué queda afuera y `_headers` tiene las cabeceras de seguridad.
+La tienda se publica con Cloudflare Pages en https://remateandomates.pages.dev, conectada a este repositorio: cada cambio que entra a `main` se publica solo.
+
+- Comando de build: `mkdir sitio && cp -r *.html *.js *.css *.webmanifest _headers img sitio`
+- Carpeta de salida: `sitio`
+
+`_headers` tiene las cabeceras de seguridad. Mientras siga activo el proyecto anterior de Workers, `wrangler.jsonc` y `.assetsignore` son de ese.
 
 Al cambiar la dirección, actualizar las tres menciones en `index.html` (canonical, og:url y og:image).
 
