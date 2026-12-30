@@ -1,9 +1,21 @@
 let ed=null
-const guardar=()=>{const ok=base.guardar(E);if(!ok)aviso('No se pudo guardar: este celular no tiene más espacio. Probá con menos fotos.');return ok}
-/* Aplica un cambio y ofrece volver atrás. Si no entra en el guardado, no queda a medias. */
-function cambiar(fn,txt){const antes=JSON.stringify(E);fn();if(!guardar()){E=JSON.parse(antes);pintar();return false}pintar();if(txt)aviso(txt,()=>{E=JSON.parse(antes);guardar();pintar()});return true}
+const N=Nube.abrir(FB)
+const motivo=e=>e.aviso||({'permission-denied':'Esta cuenta no tiene permiso para guardar.','resource-exhausted':'Se llegó al límite gratis de hoy. Probá mañana.'})[e.code]||'No se pudo guardar. Fijate si tenés internet y probá de nuevo.'
+const cortar=t=>{throw Object.assign(Error(t),{aviso:t})}
+const refs=d=>new Set(d.productos.flatMap(p=>p.fotos).map(f=>IDF.exec(f)?.[1]).filter(Boolean))
+/* Los cambios van de a uno. fn recibe lo último de la base y lo modifica. Devuelve true si se guardó. */
+let cola=Promise.resolve(),pend=0
+const ocupado=n=>{pend+=n;$('estado').textContent=pend?'Guardando…':''}
+function cambiar(fn,txt){ocupado(1);const t=cola.then(async()=>{
+ if(!navigator.onLine)cortar('No hay internet. No se guardó el cambio.')
+ let antes;const r=await N.cambiar((d,rev)=>{antes=sanear(structuredClone(d));const n=sanear(d);fn(n,rev);const hay=refs(n);for(const f of refs(antes))if(!hay.has(f))n.basura[f]=Date.now();for(const f in n.basura)if(hay.has(f))delete n.basura[f]
+  if(new Blob([JSON.stringify(n)]).size>880000)cortar('El catálogo está lleno. Borrá productos viejos.');return n})
+ E=r.datos;leido=Date.now();pintar()
+ if(txt)aviso(txt,()=>cambiar((d,rev)=>{if(rev!==r.rev)cortar('Hubo otros cambios después, así que no se puede deshacer.');Object.assign(d,structuredClone(antes))}))
+ return true}).catch(e=>{aviso(motivo(e));return false}).finally(()=>ocupado(-1));cola=t;return t}
+const el=(d,id)=>d.productos.find(p=>p.id===id)||cortar('Ese producto ya no está.')
 
-function pintar(){const q=norm($('buscarP').value.trim())
+function pintar(){if(!E)return;const q=norm($('buscarP').value.trim())
  $('lista').innerHTML=E.productos.filter(p=>norm([p.nombre,p.cat,p.tipo].join(' ')).includes(q)).map(p=>{const s=stock(p),i=esc(p.id);return`<div class="fila ${p.visible?'':'off'}"><div class="foto">${img(p)}</div><b>${esc(p.nombre)}</b><span>${$$(p.precio)}, ${s?`stock ${s}`:'<b class="mal">sin stock</b>'}${p.visible?'':', oculto'}${p.variantes.length?`<br><span class="nota">${p.variantes.map(v=>`${esc(v.nombre)} ${v.stock}`).join(', ')}</span>`:''}</span><div class="ac"><button data-ed="${i}">Editar</button><button class="b2" data-vendi="${i}" ${s?'':'disabled'}>Vendí uno</button><button class="b2" data-ocul="${i}">${p.visible?'Ocultar':'Mostrar'}</button><button class="b2 mal" data-bor="${i}">Borrar</button></div></div>`}).join('')||'<p style="padding-block:24px">No hay productos para mostrar.</p>'}
 function ajustes(){const a=E.ajustes;$('aWa').value=a.wa.replace(/^549/,'');$('aEnvio').value=a.envio;$('aCats').value=a.cats.map(c=>c+(a.tipos[c]?.length?': '+a.tipos[c].join(', '):'')).join('\n');$('aMuestra').checked=a.muestra;$('eA').textContent=''}
 
@@ -15,7 +27,8 @@ const stOk=t=>/^\d{1,5}$/.test(t)
 /* Quita repetidos sin mirar mayúsculas ni acentos. */
 const unicos=l=>[...new Map(l.map(c=>c.trim().slice(0,30)).filter(Boolean).reverse().map(c=>[norm(c),c])).values()].reverse()
 
-const minis=()=>$('minis').innerHTML=ed.fotos.map((f,i)=>`<div><div class="foto">${fotoOk(f)?`<img src="${f}" alt="Foto ${i+1}">`:''}</div>${i?`<button type="button" class="txt" data-port="${i}">Portada</button>`:''}<button type="button" class="txt mal" data-qf="${i}">Quitar</button></div>`).join('')
+/* Una foto recién elegida es {g,m}; una ya guardada es "f:ID". */
+const minis=()=>$('minis').innerHTML=ed.fotos.map((f,i)=>`<div><div class="foto">${foto(f.m||f,'Foto '+(i+1))}</div>${i?`<button type="button" class="txt" data-port="${i}">Portada</button>`:''}<button type="button" class="txt mal" data-qf="${i}">Quitar</button></div>`).join('')
 const verP=()=>{const n=numero($('eP').value);$('verP').textContent=$('eP').value?(n>0?'Se va a ver así: '+$$(n):'Escribilo así: 25.000'):''}
 const tipos=()=>{const l=[...new Set([...(E.ajustes.tipos[$('eC2').value]||[]),...(ed.cat===$('eC2').value&&ed.tipo?[ed.tipo]:[])])];$('eT').innerHTML='<option value="">Sin tipo</option>'+l.map(t=>`<option>${esc(t)}</option>`).join('');$('eT').value=l.includes(ed.tipo)?ed.tipo:''}
 const variantes=()=>{$('vars').innerHTML=ed.variantes.map((v,i)=>`<div class="vf"><input data-vn="${i}" value="${esc(v.nombre)}" maxlength="30" placeholder="Negro" aria-label="Color o tamaño ${i+1}"><input data-vs="${i}" value="${esc(v.stock)}" inputmode="numeric" placeholder="Stock" aria-label="Stock de ${i+1}"><button type="button" class="b2 mal" data-qv="${i}" aria-label="Quitar ${i+1}">✕</button></div>`).join('');$('lS').hidden=!!ed.variantes.length}
@@ -26,31 +39,36 @@ function editar(p){const nuevo=!p;ed=p?structuredClone(p):{id:nid('p'),nombre:''
  $('eN').value=ed.nombre;$('eP').value=nuevo?'':ed.precio.toLocaleString('es-AR');$('eS').value=ed.stock;$('eC2').value=ed.cat;$('eD').value=ed.desc;$('eV').checked=ed.visible;$('eX').checked=ed.dest;$('eE').textContent='';minis();verP();tipos();variantes();$('dEd').showModal();$('dEd').scrollTop=0}
 
 /* Se vuelve a dibujar cada foto: queda liviana y sin los datos de ubicación del celular. */
-async function achicar(a){const b=await createImageBitmap(a),k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,b.width*k);c.height=Math.max(1,b.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.74)}
-$('eF').onchange=async e=>{const fs=[...e.target.files],de=ed;e.target.value='';$('eE').textContent='';for(const f of fs){if(de.fotos.length>=4){$('eE').textContent='Entran hasta 4 fotos.';break}try{de.fotos.push(await achicar(f))}catch{$('eE').textContent='Una foto no se pudo abrir. Probá con otra.'}}if(ed===de)minis()}
+function dibujar(b,max,q){const k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,b.width*k);c.height=Math.max(1,b.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
+function achicar(b){let g,q=.76;do{g=dibujar(b,1000,q);q-=.12}while(g.length>600000&&q>.2);return{g,m:dibujar(b,420,.72)}}
+async function subirFotos(p){const id=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('')
+ for(let i=0;i<p.fotos.length;i++){const f=p.fotos[i];if(!f.g)continue;const k=id();await Promise.all([N.subir(k+'g',f.g),N.subir(k+'m',f.m)]);MEM.set(k+'g',f.g);MEM.set(k+'m',f.m);p.fotos[i]='f:'+k}}
+$('eF').onchange=async e=>{const fs=[...e.target.files],de=ed;e.target.value='';$('eE').textContent='';for(const f of fs){if(de.fotos.length>=4){$('eE').textContent='Entran hasta 4 fotos.';break}try{de.fotos.push(achicar(await createImageBitmap(f)))}catch{$('eE').textContent='Una foto no se pudo abrir. Probá con otra.'}}if(ed===de)minis()}
 
-$('fE').onsubmit=e=>{e.preventDefault();leerVars();const pr=numero($('eP').value),vs=ed.variantes,st=$('eS').value.trim(),nombre=$('eN').value.trim()
+$('fE').onsubmit=async e=>{e.preventDefault();leerVars();const pr=numero($('eP').value),vs=ed.variantes,st=$('eS').value.trim(),nombre=$('eN').value.trim()
  const er=!nombre?['Poné el nombre.','eN']:!(pr>0)?['Revisá el precio. Por ejemplo: 25.000','eP']
  :vs.some(v=>!v.nombre||!stOk(String(v.stock)))?['Completá el nombre y el stock de cada color o tamaño.']
  :new Set(vs.map(v=>norm(v.nombre))).size<vs.length?['Hay dos colores o tamaños con el mismo nombre.']
  :!vs.length&&!stOk(st)?['El stock tiene que ser un número, desde 0.','eS']:null
  if(er){$('eE').textContent=er[0];if(er[1])$(er[1]).focus();return}
- const f={...ed,nombre,precio:pr,stock:vs.length?0:+st,variantes:vs.map(v=>({...v,stock:+v.stock})),cat:$('eC2').value,tipo:$('eT').value,desc:$('eD').value.trim(),visible:$('eV').checked,dest:$('eX').checked}
- const nuevo=!prod(f.id)
- if(cambiar(()=>{const i=E.productos.findIndex(p=>p.id===f.id);if(i<0)E.productos.unshift(f);else E.productos[i]=f})){$('dEd').close();aviso(nuevo?'Producto agregado':'Cambios guardados')}else $('eE').textContent='No entró en este celular. Sacá alguna foto y probá de nuevo.'}
+ const f={...ed,fotos:[...ed.fotos],nombre,precio:pr,stock:vs.length?0:+st,variantes:vs.map(v=>({...v,stock:+v.stock})),cat:$('eC2').value,tipo:$('eT').value,desc:$('eD').value.trim(),visible:$('eV').checked,dest:$('eX').checked}
+ const nuevo=!prod(f.id);$('eE').textContent='';$('gE').disabled=true
+ try{await subirFotos(f);ed.fotos=[...f.fotos]}catch(x){$('eE').textContent='No se pudieron subir las fotos. '+motivo(x);$('gE').disabled=false;return}
+ if(await cambiar(d=>{const i=d.productos.findIndex(p=>p.id===f.id);if(i<0)d.productos.unshift(f);else d.productos[i]=f})){$('dEd').close();aviso(nuevo?'Producto agregado':'Cambios guardados')}else $('eE').textContent='No se guardó. Fijate si tenés internet y probá de nuevo.'
+ $('gE').disabled=false}
 
-$('fA').onsubmit=e=>{e.preventDefault();const t=$('aWa').value.trim(),w=t?telefono(t):'',mapa={}
+$('fA').onsubmit=async e=>{e.preventDefault();const t=$('aWa').value.trim(),w=t?telefono(t):'',mapa={}
  const filas=$('aCats').value.split('\n').map(r=>{const i=r.indexOf(':');return i<0?[r,'']:[r.slice(0,i),r.slice(i+1)]}),cs=unicos(filas.map(f=>f[0]))
  for(const c of cs)mapa[c]=unicos(filas.filter(f=>norm(f[0].trim().slice(0,30))===norm(c)).flatMap(f=>f[1].split(',')))
  const falta=E.productos.map(p=>!cs.includes(p.cat)?p.cat:p.tipo&&!mapa[p.cat].includes(p.tipo)?`${p.cat}: ${p.tipo}`:'').find(Boolean)
  $('eA').textContent=w===null?'El WhatsApp tiene que tener 10 números, con el código de área y sin 0 ni 15.':!cs.length?'Poné al menos una categoría.':falta?`Todavía hay productos en “${falta}”. Cambialos antes de sacarlo.`:''
  if($('eA').textContent)return
- if(cambiar(()=>Object.assign(E.ajustes,{wa:w,envio:$('aEnvio').value.trim(),cats:cs,tipos:mapa,muestra:$('aMuestra').checked}))){ajustes();aviso('Ajustes guardados')}}
+ if(await cambiar(d=>Object.assign(d.ajustes,{wa:w,envio:$('aEnvio').value.trim(),cats:cs,tipos:mapa,muestra:$('aMuestra').checked}))){ajustes();aviso('Ajustes guardados')}}
 
 const pct=()=>{const t=$('mP').value.trim().replace('%','').replace(',','.');return/^[+-]?\d+(\.\d+)?$/.test(t)?+t:NaN}
-const delMas=()=>E.productos.filter(p=>!$('mC').value||p.cat===$('mC').value),nuevoP=p=>Math.max(100,Math.round(p.precio*(1+pct()/100)/100)*100)
+const delMas=(d=E,c=$('mC').value)=>d.productos.filter(p=>!c||p.cat===c),nuevoP=(p,n=pct())=>Math.max(100,Math.round(p.precio*(1+n/100)/100)*100)
 $('fM').oninput=()=>{const p=delMas()[0],n=pct();$('mV').textContent=p&&n?`${delMas().length} productos. Ejemplo: ${p.nombre} pasa de ${$$(p.precio)} a ${$$(nuevoP(p))}.`:'Se redondea a la centena.'}
-$('fM').onsubmit=e=>{e.preventDefault();const n=pct();if(!n||n<=-90||n>500)return $('eM').textContent='Poné un porcentaje, por ejemplo 10 o -10.';const l=delMas();if(!l.length)return $('eM').textContent='No hay productos en esa categoría.';$('dMas').close();cambiar(()=>l.forEach(p=>p.precio=nuevoP(p)),`Precios cambiados: ${l.length}`)}
+$('fM').onsubmit=e=>{e.preventDefault();const n=pct();if(!n||n<=-90||n>500)return $('eM').textContent='Poné un porcentaje, por ejemplo 10 o -10.';const l=delMas();if(!l.length)return $('eM').textContent='No hay productos en esa categoría.';$('dMas').close();const c=$('mC').value;cambiar(d=>delMas(d,c).forEach(p=>p.precio=nuevoP(p,n)),`Precios cambiados: ${l.length}`)}
 $('masivo').onclick=()=>{$('mC').innerHTML='<option value="">Todas</option>'+E.ajustes.cats.map(c=>`<option>${esc(c)}</option>`).join('');$('mP').value='';$('eM').textContent='';$('fM').oninput();$('dMas').showModal()}
 
 $('nuevo').onclick=()=>editar();$('eP').oninput=verP;$('eC2').onchange=tipos;$('buscarP').oninput=pintar
@@ -59,10 +77,32 @@ const tab=a=>{$('sA').hidden=!a;$('sP').hidden=a;$('tA').ariaSelected=a;$('tP').
 $('tA').onclick=()=>tab(true);$('tP').onclick=()=>tab(false)
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset
  if(d.ed)editar(prod(d.ed))
- if(d.vendi){const p=prod(d.vendi);if(p.variantes.length){$('ven').innerHTML=p.variantes.map(v=>`<button class="b2" data-vp="${esc(p.id)}" data-vv="${esc(v.id)}" ${v.stock?'':'disabled'}>${esc(v.nombre)}, quedan ${v.stock}</button>`).join('');$('dVen').showModal()}else cambiar(()=>prod(d.vendi).stock--,'Descontado del stock')}
- if(d.vp){$('dVen').close();cambiar(()=>prod(d.vp).variantes.find(v=>v.id===d.vv).stock--,'Descontado del stock')}
- if(d.ocul)cambiar(()=>{const p=prod(d.ocul);p.visible=!p.visible},'Listo')
- if(d.bor){const n=prod(d.bor).nombre;cambiar(()=>E.productos=E.productos.filter(p=>p.id!==d.bor),`Borrado: ${n}`)}
+ if(d.vendi){const p=prod(d.vendi);if(p.variantes.length){$('ven').innerHTML=p.variantes.map(v=>`<button class="b2" data-vp="${esc(p.id)}" data-vv="${esc(v.id)}" ${v.stock?'':'disabled'}>${esc(v.nombre)}, quedan ${v.stock}</button>`).join('');$('dVen').showModal()}else cambiar(x=>{const p=el(x,d.vendi);p.stock>0?p.stock--:cortar('Ya no queda stock.')},'Descontado del stock')}
+ if(d.vp){$('dVen').close();cambiar(x=>{const v=el(x,d.vp).variantes.find(v=>v.id===d.vv);v?.stock>0?v.stock--:cortar('Ya no queda stock.')},'Descontado del stock')}
+ if(d.ocul){const v=!prod(d.ocul).visible;cambiar(x=>el(x,d.ocul).visible=v,v?'Ya se ve en la tienda':'Oculto en la tienda')}
+ if(d.bor){const n=prod(d.bor).nombre;cambiar(x=>x.productos=x.productos.filter(p=>p.id!==d.bor),`Borrado: ${n}`)}
  if(d.qf){ed.fotos.splice(+d.qf,1);minis()}if(d.port){ed.fotos.unshift(ed.fotos.splice(+d.port,1)[0]);minis()}
  if(d.qv){leerVars();ed.variantes.splice(+d.qv,1);variantes()}})
-pintar();ajustes()
+
+/* Entrada */
+const ver=v=>{for(const i of['vEspera','vEntrar','vEmpezar','vPanel'])$(i).hidden=i!==v;$('salir').hidden=v==='vEspera'||v==='vEntrar'}
+const MAL='El mail o la contraseña no coinciden.',FALLA={'auth/wrong-password':MAL,'auth/user-not-found':MAL,'auth/invalid-credential':MAL,'auth/invalid-email':'Revisá el mail.','auth/too-many-requests':'Demasiados intentos. Esperá unos minutos.','auth/user-disabled':'Esa cuenta está deshabilitada.'}
+const falla=e=>FALLA[e.code]||'No se pudo entrar. Fijate si tenés internet y probá de nuevo.'
+$('fI').onsubmit=async e=>{e.preventDefault();$('eI').textContent='';if(!$('iM').value.trim()||!$('iC').value)return $('eI').textContent='Completá el mail y la contraseña.';$('bI').disabled=true;try{await N.entrar($('iM').value.trim(),$('iC').value);$('iC').value=''}catch(x){$('eI').textContent=falla(x)}$('bI').disabled=false}
+$('olvide').onclick=async()=>{const m=$('iM').value.trim();if(!m)return $('eI').textContent='Escribí tu mail arriba y volvé a tocar.';try{await N.olvide(m)}catch(x){if(x.code!=='auth/user-not-found')return $('eI').textContent=falla(x)}$('eI').textContent='Si ese mail tiene cuenta, le llega un mensaje para cambiar la contraseña.'}
+$('salir').onclick=()=>N.salir()
+function local(){try{const d=sanear(JSON.parse(localStorage.getItem(CLAVE)));return d.productos.length?d:null}catch{return null}}
+async function entrar(){try{E=await leerCatalogo()}catch{$('tEsp').textContent='No pudimos conectar. Fijate si tenés internet.';$('otraVez').hidden=false;return ver('vEspera')}
+ if(!E){$('eLocal').hidden=!local();return ver('vEmpezar')}
+ pintar();ajustes();ver('vPanel');limpiar()}
+$('otraVez').onclick=()=>location.reload()
+/* Borra las fotos que se sacaron hace más de un día. */
+async function limpiar(){const v=Object.keys(E.basura).filter(k=>Date.now()-E.basura[k]>864e5&&!refs(E).has(k)).slice(0,50);if(!v.length)return;try{for(const k of v)if(/^[a-z0-9]+$/.test(k))await Promise.all([N.borrar(k+'g'),N.borrar(k+'m')]);await cambiar(d=>v.forEach(k=>delete d.basura[k]))}catch{}}
+const abrirImg=u=>new Promise((s,n)=>{const i=new Image;i.onload=()=>s(i);i.onerror=n;i.src=u})
+async function empezar(d){const bs=document.querySelectorAll('#vEmpezar button');bs.forEach(b=>b.disabled=true);$('eZ').textContent='Guardando…'
+ try{for(const p of d.productos){p.fotos=await Promise.all(p.fotos.map(async f=>JPG.test(f)?achicar(await abrirImg(f)):f));await subirFotos(p)}await N.crear(sanear(d));$('eZ').textContent='';await entrar()}catch(x){if(x.message==='ya-existe')await entrar();else $('eZ').textContent=motivo(x)}bs.forEach(b=>b.disabled=false)}
+$('eLocal').onclick=()=>empezar(local());$('eMuestra').onclick=()=>empezar(inicial());$('eVacia').onclick=()=>{const d=inicial();d.productos=[];d.ajustes.muestra=false;empezar(d)}
+N.sesion(async u=>{E=null;document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('lista').innerHTML='';if(!u)return ver('vEntrar')
+ $('tEsp').textContent='Entrando…';$('otraVez').hidden=true;ver('vEspera')
+ try{if(!await N.permiso()){await N.salir();$('eI').textContent=`Esa cuenta no tiene permiso para este panel. Su UID es ${u.uid}`;return}}catch{$('tEsp').textContent='No pudimos conectar. Fijate si tenés internet.';$('otraVez').hidden=false;return}
+ entrar()})

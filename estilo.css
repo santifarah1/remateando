@@ -76,3 +76,4 @@ dialog::backdrop{background:#0c2f44aa}dialog>div,dialog>form{padding:20px;displa
 .vars input:checked+span{background:var(--azul);color:#fff;border-color:var(--azul);font-weight:800}.vars input:disabled+span{opacity:.5;text-decoration:line-through}
 .vars input:focus-visible+span{outline:3px solid var(--sol);outline-offset:2px}
 .vf{display:grid;grid-template-columns:1fr 84px 44px;gap:8px;margin-bottom:8px}.vf button{padding:0}
+.caja{padding-block:32px 64px;max-width:460px;display:grid;gap:16px}

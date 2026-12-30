@@ -8,7 +8,7 @@ function linea(k){const[id,v]=k.split('|'),p=prod(id);if(!p||!p.visible)return n
 function limpiarCarro(){for(const k in carro){const l=linea(k),n=l?Math.min(carro[k],l.max):0;if(n>0)carro[k]=n;else delete carro[k]}try{localStorage.setItem(CLAVE+'-carro',JSON.stringify(carro))}catch{}}
 function pintar(){limpiarCarro();tienda();carrito()}
 
-function tienda(){
+function tienda(){if(!E)return
  const vis=E.productos.filter(p=>p.visible),cs=E.ajustes.cats.filter(c=>vis.some(p=>p.cat===c));if(cat&&!cs.includes(cat))cat=tipo=''
  $('cats').innerHTML=['',...cs].map(c=>`<button data-cat="${esc(c)}" aria-pressed="${c===cat}"><i>${!c?'Todo':Object.hasOwn(ARTE,c)?`<img src="img/${ARTE[c]}.jpg" alt="">`:esc(c.slice(0,6))}</i>${esc(c||'Todo')}</button>`).join('')
  const ts=cat?(E.ajustes.tipos[cat]||[]).filter(t=>vis.some(p=>p.cat===cat&&p.tipo===t)):[];if(tipo&&!ts.includes(tipo))tipo=''
@@ -24,7 +24,7 @@ function sumar(k){const l=linea(k);if(!l)return;const t=(carro[k]||0)+1
  carro[k]=t;limpiarCarro();carrito();if(!$('dCar').open)aviso('Agregado al carrito')}
 
 function detalle(id){const p=prod(id);if(!p)return;const s=stock(p),prim=p.variantes.find(v=>v.stock)
- $('det').innerHTML=`<div class="cab"><h2>${esc(p.nombre)}</h2><button class="b2" data-cerrar>Cerrar</button></div><div class="tira" tabindex="0">${(p.fotos.length?p.fotos:[undefined]).map(f=>`<div class="foto">${img(p,f)}</div>`).join('')}</div>${p.fotos.length>1?`<p class="nota">Deslizá para ver las ${p.fotos.length} fotos.</p>`:''}<span class="precio">${$$(p.precio)}</span>${p.variantes.length?`<fieldset class="vars"><legend>Elegí uno</legend><div>${p.variantes.map(v=>`<label><input type="radio" name="var" value="${esc(v.id)}" ${v.stock?'':'disabled'} ${v===prim?'checked':''}><span>${esc(v.nombre)}</span></label>`).join('')}</div></fieldset>`:''}<p style="white-space:pre-line">${esc(p.desc)}</p><button data-det="${esc(p.id)}" ${s?'':'disabled'}>${s?'Agregar al carrito':'Sin stock'}</button>`
+ $('det').innerHTML=`<div class="cab"><h2>${esc(p.nombre)}</h2><button class="b2" data-cerrar>Cerrar</button></div><div class="tira" tabindex="0">${(p.fotos.length?p.fotos:[undefined]).map(f=>`<div class="foto">${img(p,f,'g')}</div>`).join('')}</div>${p.fotos.length>1?`<p class="nota">Deslizá para ver las ${p.fotos.length} fotos.</p>`:''}<span class="precio">${$$(p.precio)}</span>${p.variantes.length?`<fieldset class="vars"><legend>Elegí uno</legend><div>${p.variantes.map(v=>`<label><input type="radio" name="var" value="${esc(v.id)}" ${v.stock?'':'disabled'} ${v===prim?'checked':''}><span>${esc(v.nombre)}</span></label>`).join('')}</div></fieldset>`:''}<p style="white-space:pre-line">${esc(p.desc)}</p><button data-det="${esc(p.id)}" ${s?'':'disabled'}>${s?'Agregar al carrito':'Sin stock'}</button>`
  $('dDet').showModal()}
 
 const items=()=>Object.entries(carro).map(([k,n])=>({...linea(k),n}))
@@ -35,7 +35,9 @@ function carrito(){const l=items();$('cant').textContent=l.reduce((s,i)=>s+i.n,0
  $('carForm').style.display=l.length?'grid':'none';$('tot').textContent=$$(total());msj()}
 function msj(){const w=E.ajustes.wa;$('lLoc').hidden=$('cEnt').selectedIndex!==1;$('sinWa').hidden=!!w;$('previo').textContent=mensaje();$('enviar').hidden=!w;$('enviar').href=w?`https://wa.me/${w}?text=${encodeURIComponent(mensaje())}`:'#'}
 
-$('verCarrito').onclick=()=>{carrito();$('dCar').showModal()}
+/* Al abrir el carrito vuelve a mirar precios y stock, por si cambiaron mientras elegía. */
+$('verCarrito').onclick=async()=>{if(!E)return;carrito();$('dCar').showModal();if(Date.now()-leido<30000)return
+ try{const d=await leerCatalogo();if(!d)return;const a=[total(),$('cant').textContent].join();E=d;pintar();if(a!==[total(),$('cant').textContent].join())aviso('Cambió el precio o el stock. Revisá tu pedido.')}catch{}}
 $('vaciar').onclick=()=>{const a={...carro};carro={};pintar();$('dCar').close();aviso('Carrito vacío',()=>{carro=a;pintar()})}
 $('enviar').onclick=e=>{const f=!$('cNom').value.trim()?['Poné tu nombre.','cNom']:$('cEnt').selectedIndex===1&&!$('cLoc').value.trim()?['Poné a dónde va el envío.','cLoc']:null;$('eC').textContent=f?f[0]:'';if(f){e.preventDefault();$(f[1]).focus()}}
 for(const i of['cNom','cEnt','cLoc','cPago'])$(i).oninput=()=>{$('eC').textContent='';msj()}
@@ -47,4 +49,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){
  if(d.menos){carro[d.menos]--;limpiarCarro();carrito()}})
 let d='';for(let x=60;x<1440;x+=220)d+=`M${x} 134V60M${x+14} 134V60M${x-110} 126Q${x-60} 118 ${x} 62M${x+14} 62Q${x+70} 118 ${x+110} 126`+[24,48,72].map(k=>`M${x-k} ${64+k*.72}V126M${x+14+k} ${64+k*.72}V126`).join('')
 $('puente').setAttribute('d',d)
-pintar()
+/* Mientras no exista el catálogo en la base se ven los productos de muestra. */
+async function cargar(){$('grid').innerHTML='<p>Cargando productos…</p>'
+ try{E=await leerCatalogo()||inicial();pintar()}catch{$('grid').innerHTML='<div><p style="margin-bottom:12px">No pudimos cargar los productos. Fijate si tenés internet.</p><button id="otra">Probar de nuevo</button></div>';$('otra').onclick=cargar}}
+cargar()

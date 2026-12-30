@@ -1,10 +1,17 @@
 # ReMATEando
 
 - `index.html` y `tienda.js`: la tienda que ven los clientes.
-- `panel.html` y `panel.js`: el panel del vendedor.
-- `comun.js`: datos, guardado y formato que usan las dos.
-- `estilo.css` e `img/`: estilos e imágenes.
+- `panel.html` y `panel.js`: el panel del vendedor, con mail y contraseña.
+- `comun.js`: lo que usan las dos. `config.js`: datos públicos de Firebase.
+- `firestore.rules`: quién puede leer y escribir. Se pega en Firebase, en Firestore > Reglas, con el UID del vendedor.
+- `nube.js`: conexión del panel con Firebase, ya empaquetada. El código está en `fuente/nube.js`.
 
-**Versión de prueba:** los datos quedan en el navegador de cada uno y el panel no pide contraseña. Los productos y precios son de muestra. El próximo paso es Firebase, con inicio de sesión.
+## Pasarle la tienda a otra cuenta
+1. En Firebase > Authentication, crear el usuario nuevo y copiar su UID.
+2. En Firestore > Reglas, cambiar el UID y publicar.
+3. En Configuración > Usuarios y permisos, agregarlo como propietario.
 
-Al cambiar un `.js` o el `.css`, subí el número de `?v=` en los dos HTML para que los celulares no usen la versión vieja.
+## Si se toca el código
+- Al cambiar un `.js` o el `.css`, subir el número de `?v=` en los dos HTML.
+- Para rehacer `nube.js`: `npm i firebase@13.5.1 esbuild` y `npx esbuild fuente/nube.js --bundle --minify --format=iife --global-name=Nube --outfile=nube.js`.
+- Pruebas de las reglas: `pruebas/reglas.mjs`, con el emulador de Firebase.
