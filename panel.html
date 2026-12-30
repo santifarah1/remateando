@@ -3,13 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <title>Panel de ReMATEando</title>
-<link rel="icon" href="img/logo.jpg"><link rel="apple-touch-icon" href="img/logo.jpg">
+<link rel="icon" href="img/icono.svg" type="image/svg+xml"><link rel="icon" href="img/icono-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="img/icono-180.png">
+<meta name="theme-color" content="#12405a">
+<link rel="manifest" href="panel.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mi tienda">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=3">
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body>
 <header><div class="w"><a href="panel.html"><img src="img/logo.jpg" alt="">Panel</a>
@@ -47,9 +50,9 @@
 <dialog id="dMas" aria-label="Cambiar precios"><form id="fM" novalidate><div class="cab"><h2>Cambiar precios</h2><button type="button" class="b2" data-cerrar>Cancelar</button></div>
 <label>Categoría<select id="mC"></select></label><label>Porcentaje (con menos para bajar)<input id="mP" inputmode="text" placeholder="10"></label><p class="nota" id="mV">Se redondea a la centena.</p><p class="mal" id="eM" role="alert"></p><button>Aplicar</button></form></dialog>
 <dialog id="dVen" aria-label="Vendí uno"><div><div class="cab"><h2>¿Cuál vendiste?</h2><button class="b2" data-cerrar>Cerrar</button></div><div id="ven" style="display:grid;gap:8px"></div></div></dialog>
-<script src="config.js?v=3"></script>
-<script src="nube.js?v=3"></script>
-<script src="comun.js?v=3"></script>
-<script src="panel.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="nube.js?v=4"></script>
+<script src="comun.js?v=4"></script>
+<script src="panel.js?v=4"></script>
 </body>
 </html>
