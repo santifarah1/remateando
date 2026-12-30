@@ -46,7 +46,9 @@ function tienda(){if(!E)return
  l.sort((a,b)=>o==='menor'?a.precio-b.precio:o==='mayor'?b.precio-a.precio:(stock(b)>0)-(stock(a)>0)||b.dest-a.dest)
  $('grid').innerHTML=l.map(p=>{const v=colorDe(p,q);return`<article class="p" data-p="${esc(p.id)}"><button data-ver="${esc(p.id)}"><span class="foto">${img(p,fotoDe(p,v)||p.fotos[0])}${cartel(v?v.stock:p.stock)}</span><h3>${esc(p.nombre)}</h3></button><div class="ops">${opciones(p,v)}</div><div class="pie"><span class="precio">${precio(p)}</span><div class="compra">${comprar(p,v)}</div></div></article>`}).join('')||(vis.length?'<p>No encontramos nada con esa búsqueda.</p>':'<p>Estamos preparando los productos. Volvé en un rato.</p>')
  if(PREVIA){const n=E.productos.filter(p=>p.visible).length;$('prevT').textContent=`Vista previa. Hoy se ven ${n} de ${vis.length}.`}
- $('txtEnvio').textContent=E.ajustes.envio;$('muestra').hidden=!E.ajustes.muestra}
+ $('txtEnvio').textContent=E.ajustes.envio;$('arrep').hidden=!E.ajustes.wa
+ $('arrep').href=`https://wa.me/${E.ajustes.wa}?text=${encodeURIComponent('Hola ReMATEando. Quiero arrepentirme de mi compra (botón de arrepentimiento).\n\nCódigo del pedido: \nNombre: ')}`
+ $('muestra').hidden=!E.ajustes.muestra}
 
 /* En el celular avisa la barra de abajo; en pantallas anchas, un cartelito. */
 const ancha=matchMedia('(min-width:760px)')
