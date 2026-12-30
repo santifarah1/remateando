@@ -13,12 +13,16 @@ function pintar(){limpiarCarro();tienda();carrito()}
 
 /* Colores: cada nombre conocido se muestra con su círculo. Si alguno no se conoce (o son tamaños), van todos como texto. */
 const TONOS={negro:'#1d1d1f',blanco:'#fff',gris:'#8b939b',plateado:'#c3c8cc',dorado:'#c9a24a',celeste:'#a5d8ee',azul:'#2a6fc9',rosa:'#f0a6c0',fucsia:'#d42a7d',rojo:'#c8202f',bordo:'#6b1525',marron:'#8a4a1f',chocolate:'#4b2a18',suela:'#c9803f',naranja:'#e8792b',amarillo:'#f2c12e',verde:'#2f7d4a',violeta:'#7446a6',lila:'#b79ad6',beige:'#dcc6a0',crudo:'#eee3cb',natural:'#d9b27c','madera clara':'#d3a968','madera oscura':'#8d6238'}
-const tono=v=>TONOS[norm(v.nombre.trim())]
+/* "Negro y dorado" es un círculo mitad y mitad. "Azul oscuro" es el azul, más oscuro. */
+const unTono=n=>{if(Object.hasOwn(TONOS,n))return TONOS[n];const m=/^(.+) (oscur[oa]|clar[oa])$/.exec(n);return m&&Object.hasOwn(TONOS,m[1])?`color-mix(in srgb,${TONOS[m[1]]} 68%,${m[2][0]==='o'?'#000':'#fff'})`:null}
+const tono=v=>{const l=norm(v.nombre.trim()).split(/\s*(?:\/|,|\+|-|\sy\s|\se\s|\scon\s)\s*/).map(unTono);return l.length>3||!l.every(Boolean)?null:l.length===1?l[0]:`linear-gradient(90deg,${l.map((c,i)=>`${c} ${i*100/l.length}% ${(i+1)*100/l.length}%`).join(',')})`}
 /* El color elegido vale tanto en la lista como adentro del producto. */
 const elegido={}
 const colorDe=(p,q='')=>p.variantes.find(v=>v.id===elegido[p.id])||q&&p.variantes.find(v=>norm(v.nombre).includes(q))||p.variantes.find(v=>v.stock)||p.variantes[0]
 const sinSt=v=>v.stock?'':', sin stock'
 function opciones(p,v){if(!v)return'';const c=p.variantes.every(tono)
+ /* Con una sola opción no hay nada que elegir: va escrita. */
+ if(p.variantes.length===1)return`<span class="nom uno">${c?`<i style="background:${tono(v)}"></i>`:''}${esc(v.nombre)}</span>`
  return`<div class="cols${c?'':' txts'}" role="group" aria-label="Color o tamaño de ${esc(p.nombre)}">${p.variantes.map(x=>`<button data-col="${esc(p.id)}" data-v="${esc(x.id)}" aria-pressed="${x===v}" class="${x.stock?'':'no'}" ${c?`aria-label="${esc(x.nombre+sinSt(x))}" title="${esc(x.nombre)}"`:''}>${c?`<i style="background:${tono(x)}"></i>`:esc(x.nombre)}</button>`).join('')}</div>${c?`<span class="nom">${esc(v.nombre+sinSt(v))}</span>`:''}`}
 const precio=p=>p.precio?$$(p.precio):'Falta el precio'
 const cartel=s=>!s?'<b>Sin stock</b>':s===1?'<b>Queda uno</b>':''
@@ -54,7 +58,7 @@ function sumar(k){if(PREVIA)return aviso('Es una vista previa. Acá no se puede 
  $('barraCar').classList.remove('suma');void $('barraCar').offsetWidth;$('barraCar').classList.add('suma')}
 
 function detalle(id){const p=prod(id);if(!p)return;const v=colorDe(p,norm($('buscar').value.trim())),s=v?v.stock:p.stock;if(v&&!elegido[id])elegir(id,v.id)
- $('det').innerHTML=`<div class="cab"><h2>${esc(p.nombre)}</h2><button class="b2" data-cerrar>Cerrar</button></div><div class="gal"><div class="tira" tabindex="0" aria-label="Fotos">${(p.fotos.length?p.fotos:[undefined]).map(f=>`<div class="foto">${img(p,f,'g')}</div>`).join('')}</div>${p.fotos.length>1?`<button class="fl" data-fl="-1" aria-label="Foto anterior">‹</button><button class="fl der" data-fl="1" aria-label="Foto siguiente">›</button><div class="ptos" role="img">${p.fotos.map(()=>'<i></i>').join('')}</div>`:''}</div><span class="precio">${precio(p)}</span>${p.variantes.length?`<fieldset class="vars"><legend>Elegí uno</legend><div>${p.variantes.map(x=>`<label><input type="radio" name="var" value="${esc(x.id)}" ${x===v?'checked':''}><span class="${x.stock?'':'no'}">${tono(x)?`<i style="background:${tono(x)}"></i>`:''}${esc(x.nombre)}</span></label>`).join('')}</div></fieldset>`:''}<p style="white-space:pre-line">${esc(p.desc)}</p><button data-det="${esc(p.id)}" ${s?'':'disabled'}>${txtDet(v,s)}</button>`
+ $('det').innerHTML=`<div class="cab"><h2>${esc(p.nombre)}</h2><button class="b2" data-cerrar>Cerrar</button></div><div class="gal"><div class="tira" tabindex="0" aria-label="Fotos">${(p.fotos.length?p.fotos:[undefined]).map(f=>`<div class="foto">${img(p,f,'g')}</div>`).join('')}</div>${p.fotos.length>1?`<button class="fl" data-fl="-1" aria-label="Foto anterior">‹</button><button class="fl der" data-fl="1" aria-label="Foto siguiente">›</button><div class="ptos" role="img">${p.fotos.map(()=>'<i></i>').join('')}</div>`:''}</div><span class="precio">${precio(p)}</span>${p.variantes.length?`<fieldset class="vars${p.variantes.length===1?' uno':''}"><legend>${p.variantes.length===1?'Viene en':'Elegí uno'}</legend><div>${p.variantes.map(x=>`<label><input type="radio" name="var" value="${esc(x.id)}" ${x===v?'checked':''}><span class="${x.stock?'':'no'}">${tono(x)?`<i style="background:${tono(x)}"></i>`:''}${esc(x.nombre)}</span></label>`).join('')}</div></fieldset>`:''}<p style="white-space:pre-line">${esc(p.desc)}</p><button data-det="${esc(p.id)}" ${s?'':'disabled'}>${txtDet(v,s)}</button>`
  $('dDet').showModal();irA(p,v,'instant');puntos()
  /* Al deslizar hasta la foto de un color, ese color queda elegido. */
  let t;const ti=$('det').querySelector('.tira');ti.onscroll=()=>{puntos();if(!v)return;clearTimeout(t);t=setTimeout(()=>{const f=p.fotos[nFoto(ti)],x=p.variantes.find(x=>x.foto===f),r=$('det').querySelector('[name=var]:checked');if(!x||p.variantes.find(y=>y.id===r?.value)?.foto===f)return;marcar(p,x)},140)}}
