@@ -3,7 +3,6 @@ const $=i=>document.getElementById(i),CLAVE='remateando',VERSION=2
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const $$=n=>'$ '+Math.round(n).toLocaleString('es-AR')
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-const ARTE={Mates:'mates',Termos:'termos',Bombillones:'bombillones',Materas:'materas'}
 const TIPOS={Mates:['Imperial','Camionero','Torpedo','Madera','Calabaza','Acero'],Termos:['1 litro','Medio litro'],Bombillones:['Pico de loro','Chato','Con anillo'],Materas:['Cuero','Canasta','Bolso'],Yerba:[]}
 
 const m=(id,nombre,cat,tipo,precio,stock,desc,fotos=[],dest=false,variantes=[])=>({id,nombre,cat,tipo,precio,stock,desc,fotos,dest,visible:true,variantes})
@@ -54,7 +53,7 @@ const stock=p=>p.variantes.length?p.variantes.reduce((s,v)=>s+v.stock,0):p.stock
 /* tam: "m" chica, "g" grande. */
 function foto(f,alt,tam='m'){const k=IDF.exec(f)?.[1];if(k)return`<img ${MEM.has(k+tam)?'':`data-foto="${k+tam}"`} src="${MEM.get(k+tam)||MEM.get(k+'m')||VACIA}" alt="${esc(alt)}">`;return/^img\/[\w-]+\.jpg$/.test(f)||JPG.test(f)?`<img src="${f}" alt="${esc(alt)}">`:''}
 const YERBA='<svg viewBox="0 0 100 130" aria-hidden="true"><path d="M14 16h72l6 108H8Z" fill="#2f6b45"/><path d="M14 4h72v14H14Z" fill="#f4b731"/><path d="M22 48h56v44H22Z" fill="#fff"/><path d="M50 86C30 74 38 58 62 54c4 18-2 28-12 32Zm0 0 8-22" fill="#5f8f6b" stroke="#12405a" stroke-width="2"/></svg>'
-const img=(p,f=p.fotos[0],tam)=>f&&foto(f,p.nombre,tam)||(Object.hasOwn(ARTE,p.cat)?`<img class="arte" src="img/${ARTE[p.cat]}.jpg" alt="">`:p.cat==='Yerba'?YERBA:'<img class="arte" src="img/logo.jpg" alt="">')
+const img=(p,f=p.fotos[0],tam)=>f&&foto(f,p.nombre,tam)||(p.cat==='Yerba'?YERBA:'<img class="arte" src="img/icono.svg" alt="">')
 
 document.body.insertAdjacentHTML('beforeend','<div id="toast" popover="manual" role="status"><span id="tTxt"></span><button class="sol" id="tDes">Deshacer</button></div>')
 let tt

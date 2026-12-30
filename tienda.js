@@ -10,7 +10,7 @@ function pintar(){limpiarCarro();tienda();carrito()}
 
 function tienda(){if(!E)return
  const vis=E.productos.filter(p=>p.visible),cs=E.ajustes.cats.filter(c=>vis.some(p=>p.cat===c));if(cat&&!cs.includes(cat))cat=tipo=''
- $('cats').innerHTML=['',...cs].map(c=>`<button data-cat="${esc(c)}" aria-pressed="${c===cat}"><i>${!c?'Todo':Object.hasOwn(ARTE,c)?`<img src="img/${ARTE[c]}.jpg" alt="">`:esc(c.slice(0,6))}</i>${esc(c||'Todo')}</button>`).join('')
+ $('cats').innerHTML=['',...cs].map(c=>`<button data-cat="${esc(c)}" aria-pressed="${c===cat}">${esc(c||'Todo')}</button>`).join('')
  const ts=cat?(E.ajustes.tipos[cat]||[]).filter(t=>vis.some(p=>p.cat===cat&&p.tipo===t)):[];if(tipo&&!ts.includes(tipo))tipo=''
  $('tipos').hidden=ts.length<2;$('tipos').innerHTML=['',...ts].map(t=>`<button data-tipo="${esc(t)}" aria-pressed="${t===tipo}">${esc(t||'Todos')}</button>`).join('')
  const q=norm($('buscar').value.trim()),o=$('orden').value
