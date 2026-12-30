@@ -118,7 +118,7 @@ for(const k in TABS)$(k).onclick=()=>tab(k)
 let peds=[],vtas=[],mes=0
 function leerPed({id,d}){let x;try{x=JSON.parse(d.json)}catch{}const t=(v,n=110)=>typeof v==='string'?v.slice(0,n):''
  const l=(Array.isArray(x?.l)?x.l:[]).slice(0,100).filter(i=>typeof i?.k==='string'&&Number.isInteger(i.n)&&i.n>0&&i.n<1000&&i.p>=0&&i.p<1e9&&typeof i.p==='number').map(i=>({k:i.k.slice(0,80),n:i.n,p:i.p,nom:t(i.nom)}))
- return{id,crudo:d,cod:t(x?.cod,4),nom:t(x?.nom,60),ent:t(x?.ent,40),loc:t(x?.loc,80),dir:t(x?.dir,100),prov:t(x?.prov,30),cp:t(x?.cp,8),dni:t(x?.dni,12),tel:t(x?.tel,20),pago:t(x?.pago,30),l,man:x?.man===true,desc:x?.desc===true,cuando:(d.vendido||d.nuevo)?.toDate?.()}}
+ return{id,crudo:d,cod:t(x?.cod,4),nom:t(x?.nom,60),ent:t(x?.ent,40),loc:t(x?.loc,80),dir:t(x?.dir,130),prov:t(x?.prov,30),cp:t(x?.cp,8),dni:t(x?.dni,12),tel:t(x?.tel,20),pago:t(x?.pago,30),l,man:x?.man===true,desc:x?.desc===true,cuando:(d.vendido||d.nuevo)?.toDate?.()}}
 /* Envío o retiro, bien a la vista. Las ventas anotadas a mano no traen el dato. */
 const esEnvio=p=>/^env/i.test(p.ent),esRetiro=p=>/^ret/i.test(p.ent)
 const marca=p=>esEnvio(p)?`<span class="marca env">Envío${p.loc?` a ${esc(p.loc)}`:''}</span>`:esRetiro(p)?'<span class="marca">Retiro</span>':''

@@ -17,7 +17,7 @@
 <meta property="og:image" content="https://remateandomates.pages.dev/img/compartir.jpg?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Logo de ReMATEando sobre el puente entre Viedma y Patagones">
 <meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=17">
+<link rel="stylesheet" href="estilo.css?v=18">
 </head>
 <body>
 <header><div class="w"><a href="#tienda"><img src="img/logo.jpg?v=11" alt="">ReMATEando</a>
@@ -62,7 +62,8 @@
 <div id="carForm" style="display:grid;gap:16px"><label>Nombre y apellido<input id="cNom" maxlength="60" autocomplete="name"></label>
 <label>Entrega<select id="cEnt"><option>Retiro en Viedma o Patagones</option><option>Envío a domicilio</option></select></label>
 <div id="lLoc" class="envio" hidden><p class="nota">Para la etiqueta del paquete. Solo lo ve ReMATEando.</p>
-<label>Calle, número, piso y depto<input id="cDir" maxlength="100" autocomplete="street-address"></label>
+<label>Calle y número<input id="cDir" maxlength="90" autocomplete="address-line1" placeholder="Mitre 123"></label>
+<label>Piso y depto (opcional)<input id="cPiso" maxlength="30" autocomplete="address-line2"></label>
 <label>Localidad<input id="cLoc" maxlength="60" autocomplete="address-level2"></label>
 <div class="dos"><label>Provincia<select id="cProv" autocomplete="address-level1"><option value="">Elegí</option><option>Buenos Aires</option><option>CABA</option><option>Catamarca</option><option>Chaco</option><option>Chubut</option><option>Córdoba</option><option>Corrientes</option><option>Entre Ríos</option><option>Formosa</option><option>Jujuy</option><option>La Pampa</option><option>La Rioja</option><option>Mendoza</option><option>Misiones</option><option>Neuquén</option><option>Río Negro</option><option>Salta</option><option>San Juan</option><option>San Luis</option><option>Santa Cruz</option><option>Santa Fe</option><option>Santiago del Estero</option><option>Tierra del Fuego</option><option>Tucumán</option></select></label><label>Código postal<input id="cCp" maxlength="8" autocomplete="postal-code"></label></div>
 <div class="dos"><label>DNI<input id="cDni" inputmode="numeric" maxlength="12" autocomplete="off"></label><label>Teléfono<input id="cTel" type="tel" maxlength="20" autocomplete="tel"></label></div></div>
@@ -71,8 +72,8 @@
 <p class="nota">Al pedir, ReMATEando recibe tus datos y tu pedido para prepararlo.</p>
 <button class="txt" id="vaciar">Vaciar carrito</button>
 <div id="carPie"><div class="total"><span>Total <small id="masEnvio" hidden>+ envío</small></span><span id="tot"></span></div><p class="mal" id="eC" role="alert"></p><a class="b wa" id="enviar" target="_blank" rel="noopener" href="#">Pedir por WhatsApp</a></div></div></div></dialog>
-<script src="config.js?v=17"></script>
-<script src="comun.js?v=17"></script>
-<script src="tienda.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script src="comun.js?v=18"></script>
+<script src="tienda.js?v=18"></script>
 </body>
 </html>

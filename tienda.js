@@ -54,14 +54,16 @@ function sumar(k){if(PREVIA)return aviso('Es una vista previa. Acá no se puede 
  $('barraCar').classList.remove('suma');void $('barraCar').offsetWidth;$('barraCar').classList.add('suma')}
 
 function detalle(id){const p=prod(id);if(!p)return;const v=colorDe(p,norm($('buscar').value.trim())),s=v?v.stock:p.stock;if(v&&!elegido[id])elegir(id,v.id)
- $('det').innerHTML=`<div class="cab"><h2>${esc(p.nombre)}</h2><button class="b2" data-cerrar>Cerrar</button></div><div class="tira" tabindex="0">${(p.fotos.length?p.fotos:[undefined]).map(f=>`<div class="foto">${img(p,f,'g')}</div>`).join('')}</div>${p.fotos.length>1?`<p class="nota">Deslizá para ver las ${p.fotos.length} fotos.</p>`:''}<span class="precio">${precio(p)}</span>${p.variantes.length?`<fieldset class="vars"><legend>Elegí uno</legend><div>${p.variantes.map(x=>`<label><input type="radio" name="var" value="${esc(x.id)}" ${x===v?'checked':''}><span class="${x.stock?'':'no'}">${tono(x)?`<i style="background:${tono(x)}"></i>`:''}${esc(x.nombre)}</span></label>`).join('')}</div></fieldset>`:''}<p style="white-space:pre-line">${esc(p.desc)}</p><button data-det="${esc(p.id)}" ${s?'':'disabled'}>${txtDet(v,s)}</button>`
- $('dDet').showModal();irA(p,v,'instant')
+ $('det').innerHTML=`<div class="cab"><h2>${esc(p.nombre)}</h2><button class="b2" data-cerrar>Cerrar</button></div><div class="gal"><div class="tira" tabindex="0" aria-label="Fotos">${(p.fotos.length?p.fotos:[undefined]).map(f=>`<div class="foto">${img(p,f,'g')}</div>`).join('')}</div>${p.fotos.length>1?`<button class="fl" data-fl="-1" aria-label="Foto anterior">‹</button><button class="fl der" data-fl="1" aria-label="Foto siguiente">›</button><div class="ptos" role="img">${p.fotos.map(()=>'<i></i>').join('')}</div>`:''}</div><span class="precio">${precio(p)}</span>${p.variantes.length?`<fieldset class="vars"><legend>Elegí uno</legend><div>${p.variantes.map(x=>`<label><input type="radio" name="var" value="${esc(x.id)}" ${x===v?'checked':''}><span class="${x.stock?'':'no'}">${tono(x)?`<i style="background:${tono(x)}"></i>`:''}${esc(x.nombre)}</span></label>`).join('')}</div></fieldset>`:''}<p style="white-space:pre-line">${esc(p.desc)}</p><button data-det="${esc(p.id)}" ${s?'':'disabled'}>${txtDet(v,s)}</button>`
+ $('dDet').showModal();irA(p,v,'instant');puntos()
  /* Al deslizar hasta la foto de un color, ese color queda elegido. */
- let t;const ti=$('det').querySelector('.tira');if(v)ti.onscroll=()=>{clearTimeout(t);t=setTimeout(()=>{const f=p.fotos[Math.round(ti.scrollLeft/(ti.clientWidth+8))],x=p.variantes.find(x=>x.foto===f),r=$('det').querySelector('[name=var]:checked');if(!x||p.variantes.find(y=>y.id===r?.value)?.foto===f)return;marcar(p,x)},140)}}
+ let t;const ti=$('det').querySelector('.tira');ti.onscroll=()=>{puntos();if(!v)return;clearTimeout(t);t=setTimeout(()=>{const f=p.fotos[nFoto(ti)],x=p.variantes.find(x=>x.foto===f),r=$('det').querySelector('[name=var]:checked');if(!x||p.variantes.find(y=>y.id===r?.value)?.foto===f)return;marcar(p,x)},140)}}
 const txtDet=(v,s)=>!s?(v?`${esc(v.nombre)}: sin stock`:'Sin stock'):v?`Agregar ${esc(v.nombre)}`:'Agregar al carrito'
+const nFoto=ti=>Math.round(ti.scrollLeft/(ti.clientWidth+8)),SUAVE=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'
+function puntos(){const ti=$('det').querySelector('.tira'),n=nFoto(ti),l=$('det').querySelectorAll('.ptos i');if(!l.length)return;l.forEach((x,i)=>x.className=i===n?'si':'');$('det').querySelector('.ptos').ariaLabel=`Foto ${n+1} de ${l.length}`;const[a,b]=$('det').querySelectorAll('.fl');a.disabled=!n;b.disabled=n===l.length-1}
 const irA=(p,v,behavior)=>{const i=p.fotos.indexOf(fotoDe(p,v)),ti=$('det').querySelector('.tira');if(i>=0)ti.scrollTo({left:i*(ti.clientWidth+8),behavior})}
 function marcar(p,v){const r=[...$('det').querySelectorAll('[name=var]')].find(r=>r.value===v.id),b=$('det').querySelector('[data-det]');if(r)r.checked=true;b.disabled=!v.stock;b.innerHTML=txtDet(v,v.stock);elegir(p.id,v.id)}
-$('det').onchange=e=>{if(e.target.name!=='var')return;const p=prod($('det').querySelector('[data-det]').dataset.det),v=p?.variantes.find(v=>v.id===e.target.value);if(!v)return;marcar(p,v);irA(p,v,matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth')}
+$('det').onchange=e=>{if(e.target.name!=='var')return;const p=prod($('det').querySelector('[data-det]').dataset.det),v=p?.variantes.find(v=>v.id===e.target.value);if(!v)return;marcar(p,v);irA(p,v,SUAVE())}
 
 const items=()=>Object.entries(carro).map(([k,n])=>({...linea(k),n}))
 const total=()=>items().reduce((s,{p,n})=>s+p.precio*n,0)
@@ -69,8 +71,8 @@ const total=()=>items().reduce((s,{p,n})=>s+p.precio*n,0)
 let ped;try{ped=JSON.parse(localStorage.getItem(CLAVE+'-pedido'))}catch{}
 const nuevoCod=()=>({cod:[...crypto.getRandomValues(new Uint8Array(4))].map(x=>'ACDEFGHJKMNPQRTUVWXY34679'[x%25]).join(''),enviado:''})
 if(!/^[A-Z0-9]{4}$/.test(ped?.cod))ped=nuevoCod()
-const val=i=>$(i).value.trim(),conEnvio=()=>$('cEnt').selectedIndex===1
-const datosPedido=()=>JSON.stringify({nom:val('cNom'),ent:$('cEnt').value,...(conEnvio()?{dir:val('cDir'),loc:val('cLoc'),prov:val('cProv'),cp:val('cCp').toUpperCase(),dni:val('cDni').replace(/\D/g,''),tel:val('cTel')}:{}),pago:$('cPago').value,l:items().map(({k,p,n,nombre})=>({k,n,p:p.precio,nom:nombre.slice(0,110)}))})
+const val=i=>$(i).value.trim(),direc=()=>[val('cDir'),val('cPiso')].filter(Boolean).join(', '),conEnvio=()=>$('cEnt').selectedIndex===1
+const datosPedido=()=>JSON.stringify({nom:val('cNom'),ent:$('cEnt').value,...(conEnvio()?{dir:direc(),loc:val('cLoc'),prov:val('cProv'),cp:val('cCp').toUpperCase(),dni:val('cDni').replace(/\D/g,''),tel:val('cTel')}:{}),pago:$('cPago').value,l:items().map(({k,p,n,nombre})=>({k,n,p:p.precio,nom:nombre.slice(0,110)}))})
 /* Para reconocer si el pedido cambió, sin dejar los datos guardados en el celular del cliente. */
 const firma=t=>{let a=5381,b=52711;for(let i=0;i<t.length;i++){a=a*33^t.charCodeAt(i);b=b*31^t.charCodeAt(i)}return(a>>>0)+'-'+(b>>>0)}
 /* Lo anota en el panel. Si falla no pasa nada: el WhatsApp sale igual. */
@@ -79,7 +81,9 @@ async function anotar(){const d=datosPedido();if(ped.enviado===firma(d))return
  const json=JSON.stringify({cod:ped.cod,...JSON.parse(d)}),min=Math.floor(Date.now()/60000),base=RAIZ.slice(RAIZ.indexOf('projects/'),-1),c0=Math.floor(Math.random()*4)
  for(let i=0;i<4;i++)try{const r=await fetch(`${RAIZ.slice(0,-1)}:commit?key=${FB.apiKey}`,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({writes:[{update:{name:`${base}/pedidos/${min}-${(c0+i)%4}`,fields:{json:{stringValue:json}}},updateTransforms:[{fieldPath:'nuevo',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})});if(r.ok||r.status>=500||r.status===429)return}catch{return}}
 
-function mensaje(){const envio=$('cEnt').selectedIndex===1;return['¡Hola ReMATEando! Quiero hacer este pedido:',`Pedido ${ped.cod}`,'',...items().map(({p,n,nombre})=>`• ${n} x ${nombre}: ${$$(p.precio*n)}`),'',`Total: ${$$(total())}${envio?' + envío':''}`,'',`Nombre: ${$('cNom').value.trim()}`,`Entrega: ${$('cEnt').value}${envio?' en '+[val('cDir'),val('cLoc'),val('cProv'),val('cCp').toUpperCase()].filter(Boolean).join(', '):''}`,`Pago: ${$('cPago').value}`].join('\n')}
+/* Tiene que haber un número después del nombre: "25 de Mayo" solo no alcanza. */
+const conNumero=t=>/\p{L}{2}.*\d/u.test(t)||/\p{L}{2}.*\bs\s*[/.]?\s*n\b/iu.test(t)
+function mensaje(){const envio=$('cEnt').selectedIndex===1;return['¡Hola ReMATEando! Quiero hacer este pedido:',`Pedido ${ped.cod}`,'',...items().map(({p,n,nombre})=>`• ${n} x ${nombre}: ${$$(p.precio*n)}`),'',`Total: ${$$(total())}${envio?' + envío':''}`,'',`Nombre: ${$('cNom').value.trim()}`,`Entrega: ${$('cEnt').value}${envio?' en '+[direc(),val('cLoc'),val('cProv'),val('cCp').toUpperCase()].filter(Boolean).join(', '):''}`,`Pago: ${$('cPago').value}`].join('\n')}
 function carrito(){const l=items();const c=l.reduce((s,i)=>s+i.n,0);$('cant').textContent=c
  $('barraCar').hidden=!c;document.body.classList.toggle('conbarra',!!c);$('bCant').textContent=c===1?'1 producto':c+' productos';$('bTot').textContent=$$(total())
  $('carItems').innerHTML=l.map(({k,p,f,n,nombre})=>`<div class="car"><div class="foto">${img(p,f)}</div><b>${esc(nombre)}</b><span>${$$(p.precio*n)}</span><div class="mm"><button class="b2" data-menos="${esc(k)}" aria-label="Quitar uno">−</button><b>${n}</b><button class="b2" data-sumar="${esc(k)}" aria-label="Sumar uno">+</button></div></div>`).join('')||'<p>Todavía no agregaste nada.</p>'
@@ -90,12 +94,13 @@ function msj(){if(ped.enviado&&ped.enviado!==firma(datosPedido()))ped=nuevoCod()
 $('barraCar').onclick=$('verCarrito').onclick=async()=>{if(!E)return;carrito();$('dCar').showModal();if(Date.now()-leido<30000)return
  try{const d=await leerCatalogo();if(!d)return;const a=[total(),$('cant').textContent].join();E=d;pintar();if(a!==[total(),$('cant').textContent].join())aviso('Cambió el precio o el stock. Revisá tu pedido.')}catch{}}
 $('vaciar').onclick=()=>{const a={...carro};carro={};pintar();$('dCar').close();aviso('Carrito vacío',()=>{carro=a;pintar()})}
-$('enviar').onclick=e=>{const f=!val('cNom')?['Poné tu nombre y apellido.','cNom']:!conEnvio()?null:val('cDir').length<4?['Poné la calle y el número.','cDir']:!val('cLoc')?['Poné la localidad.','cLoc']:!val('cProv')?['Elegí la provincia.','cProv']:!/^([a-z]\d{4}[a-z]{3}|\d{4})$/i.test(val('cCp'))?['El código postal tiene 4 números. Por ejemplo: 8500','cCp']:!/^\d{7,8}$/.test(val('cDni').replace(/[.\s]/g,''))?['Revisá el DNI: son 7 u 8 números.','cDni']:!/^\d{8,15}$/.test(val('cTel').replace(/\D/g,''))?['Poné el teléfono con código de área.','cTel']:null;$('eC').textContent=f?f[0]:'';if(f){e.preventDefault();$(f[1]).focus()}else anotar()}
-for(const i of['cNom','cEnt','cDir','cLoc','cProv','cCp','cDni','cTel','cPago'])$(i).oninput=()=>{$('eC').textContent='';msj()}
+$('enviar').onclick=e=>{const f=!val('cNom')?['Poné tu nombre y apellido.','cNom']:!conEnvio()?null:!conNumero(val('cDir'))?['Poné la calle y el número. Si no tiene número, agregá S/N.','cDir']:!val('cLoc')?['Poné la localidad.','cLoc']:!val('cProv')?['Elegí la provincia.','cProv']:!/^([a-z]\d{4}[a-z]{3}|\d{4})$/i.test(val('cCp'))?['El código postal tiene 4 números. Por ejemplo: 8500','cCp']:!/^\d{7,8}$/.test(val('cDni').replace(/[.\s]/g,''))?['Revisá el DNI: son 7 u 8 números.','cDni']:!/^\d{8,15}$/.test(val('cTel').replace(/\D/g,''))?['Poné el teléfono con código de área.','cTel']:null;$('eC').textContent=f?f[0]:'';if(f){e.preventDefault();$(f[1]).focus()}else anotar()}
+for(const i of['cNom','cEnt','cDir','cPiso','cLoc','cProv','cCp','cDni','cTel','cPago'])$(i).oninput=()=>{$('eC').textContent='';msj()}
 $('buscar').oninput=$('orden').onchange=tienda
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target.matches('dialog'))e.target.close();return}const d=b.dataset
  if('cat'in d){cat=d.cat;tipo='';tienda()}if('tipo'in d){tipo=d.tipo;tienda()}
  if(d.col){elegir(d.col,d.v);[...document.querySelectorAll('[data-col]')].find(x=>x.dataset.col===d.col&&x.dataset.v===d.v)?.focus()}
+ if(d.fl){const ti=$('det').querySelector('.tira');ti.scrollTo({left:(nFoto(ti)+ +d.fl)*(ti.clientWidth+8),behavior:SUAVE()})}
  if(d.ver)detalle(d.ver);if(d.sumar)sumar(d.sumar)
  if(d.det){const v=document.querySelector('[name=var]:checked');$('dDet').close();sumar(d.det+(v?'|'+v.value:''))}
  if(d.menos){carro[d.menos]--;limpiarCarro();carrito()}})
