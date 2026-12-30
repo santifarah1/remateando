@@ -12,7 +12,7 @@
 <link rel="manifest" href="panel.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mi tienda">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=6">
+<link rel="stylesheet" href="estilo.css?v=7">
 </head>
 <body>
 <header><div class="w"><a href="panel.html"><img src="img/logo.jpg" alt="">Panel</a>
@@ -27,9 +27,11 @@
 <button id="eLocal" hidden>Con lo que cargué en este celular</button><button id="eVacia">Vacía, para cargar lo real</button><button class="b2" id="eMuestra">Con los productos de muestra</button><p class="mal" id="eZ" role="alert"></p></main>
 <main id="vPanel" class="w" hidden>
 <div class="tit"><h2>Mi tienda</h2><span class="nota" id="estado" role="status"></span><a class="b b2" href="index.html">Ver la tienda</a></div>
-<div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="true">Productos</button><button role="tab" id="tA" aria-selected="false">Ajustes</button></div>
+<div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="true">Productos</button><button role="tab" id="tO" aria-selected="false">Pedidos <b id="nPed" hidden></b></button><button role="tab" id="tV" aria-selected="false">Ventas</button><button role="tab" id="tA" aria-selected="false">Ajustes</button></div>
 <section id="sP"><div class="tit"><button class="sol" id="nuevo">Agregar producto</button><button class="b2" id="masivo">Cambiar todos los precios</button></div>
 <input id="buscarP" type="search" placeholder="Buscar en mis productos" aria-label="Buscar en mis productos"><div id="lista"></div></section>
+<section id="sO" hidden><div class="tit"><p class="nota">Buscá el código en el WhatsApp antes de confirmar.</p><button class="b2" id="actPed">Actualizar</button></div><div id="pedidos"></div><button class="txt mal" id="tirarTodos" hidden>Descartar todos</button></section>
+<section id="sV" hidden><div class="tit"><button class="b2" id="mesA" aria-label="Mes anterior">‹</button><b id="mesT"></b><button class="b2" id="mesS" aria-label="Mes siguiente">›</button></div><p id="mesR" class="precio"></p><div id="ventas"></div></section>
 <section id="sA" hidden><form class="form" id="fA" novalidate>
 <label>WhatsApp donde llegan los pedidos<input id="aWa" type="tel" inputmode="tel" placeholder="2920 123456"></label><p class="nota">Con código de área, sin 0 ni 15.</p>
 <label>Texto de entregas y envíos<textarea id="aEnvio" rows="3" maxlength="300"></textarea></label>
@@ -49,10 +51,10 @@
 <p class="mal" id="eE" role="alert"></p><button id="gE">Guardar producto</button></form></dialog>
 <dialog id="dMas" aria-label="Cambiar precios"><form id="fM" novalidate><div class="cab"><h2>Cambiar precios</h2><button type="button" class="b2" data-cerrar>Cancelar</button></div>
 <label>Categoría<select id="mC"></select></label><label>Porcentaje (con menos para bajar)<input id="mP" inputmode="text" placeholder="10"></label><p class="nota" id="mV">Se redondea a la centena.</p><p class="mal" id="eM" role="alert"></p><button>Aplicar</button></form></dialog>
-<dialog id="dVen" aria-label="Vendí uno"><div><div class="cab"><h2>¿Cuál vendiste?</h2><button class="b2" data-cerrar>Cerrar</button></div><div id="ven" style="display:grid;gap:8px"></div></div></dialog>
-<script src="config.js?v=6"></script>
-<script src="nube.js?v=6"></script>
-<script src="comun.js?v=6"></script>
-<script src="panel.js?v=6"></script>
+<dialog id="dVen" aria-label="Vendí uno"><div><div class="cab"><h2 id="venT"></h2><button class="b2" data-cerrar>Cerrar</button></div><p id="venP" hidden></p><div id="ven" style="display:grid;gap:8px"></div></div></dialog>
+<script src="config.js?v=7"></script>
+<script src="nube.js?v=7"></script>
+<script src="comun.js?v=7"></script>
+<script src="panel.js?v=7"></script>
 </body>
 </html>

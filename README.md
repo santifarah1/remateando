@@ -3,7 +3,7 @@
 - `index.html` y `tienda.js`: la tienda que ven los clientes.
 - `panel.html` y `panel.js`: el panel del vendedor, con mail y contraseña.
 - `comun.js`: lo que usan las dos. `config.js`: datos públicos de Firebase.
-- `firestore.rules`: quién puede leer y escribir. Se pega en Firebase, en Firestore > Reglas, con el UID del vendedor.
+- `firestore.rules`: quién puede leer y escribir. Se pega en Firebase, en Firestore > Reglas, con el UID del vendedor. Si cambia en el repo, hay que volver a publicarla ahí antes de mergear.
 - `nube.js`: conexión del panel con Firebase, ya empaquetada. El código está en `fuente/nube.js`.
 
 ## Pasarle la tienda a otra cuenta

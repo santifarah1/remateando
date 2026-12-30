@@ -20,6 +20,21 @@ service cloud.firestore {
     match /tienda/privado {
       allow get: if vendedor();
     }
+    // Pedidos: cualquiera deja uno, solo el vendedor los ve. El nombre es "minuto-cupo" (4 cupos por minuto),
+    // así nadie puede llenar la base ni gastar el límite gratis del día.
+    function cupoOk(id) {
+      return id.matches('[0-9]{8}-[0-3]')
+        && math.abs(int(id.split('-')[0]) - request.time.toMillis() / 60000) <= 10;
+    }
+    function pedidoOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['json', 'nuevo']) && d.keys().hasAll(['json', 'nuevo'])
+        && d.json is string && d.json.size() < 6000 && d.nuevo == request.time;
+    }
+    match /pedidos/{id} {
+      allow read, update, delete: if vendedor();
+      allow create: if vendedor() || (cupoOk(id) && pedidoOk());
+    }
     match /fotos/{id} {
       allow get: if true;
       allow create: if vendedor()
