@@ -34,18 +34,29 @@ function detalle(id){const p=prod(id);if(!p)return;const s=stock(p),prim=p.varia
 
 const items=()=>Object.entries(carro).map(([k,n])=>({...linea(k),n}))
 const total=()=>items().reduce((s,{p,n})=>s+p.precio*n,0)
-function mensaje(){const envio=$('cEnt').selectedIndex===1;return['¡Hola ReMATEando! Quiero hacer este pedido:','',...items().map(({p,n,nombre})=>`• ${n} x ${nombre}: ${$$(p.precio*n)}`),'',`Total: ${$$(total())}${envio?' + envío':''}`,'',`Nombre: ${$('cNom').value.trim()}`,`Entrega: ${$('cEnt').value}${envio?' en '+$('cLoc').value.trim():''}`,`Pago: ${$('cPago').value}`].join('\n')}
+/* Código corto para que el vendedor una el WhatsApp con el pedido del panel. */
+let ped;try{ped=JSON.parse(localStorage.getItem(CLAVE+'-pedido'))}catch{}
+const nuevoCod=()=>({cod:[...crypto.getRandomValues(new Uint8Array(4))].map(x=>'ACDEFGHJKMNPQRTUVWXY34679'[x%25]).join(''),enviado:''})
+if(!/^[A-Z0-9]{4}$/.test(ped?.cod))ped=nuevoCod()
+const datosPedido=()=>JSON.stringify({nom:$('cNom').value.trim(),ent:$('cEnt').value,loc:$('cEnt').selectedIndex===1?$('cLoc').value.trim():'',pago:$('cPago').value,l:items().map(({k,p,n,nombre})=>({k,n,p:p.precio,nom:nombre.slice(0,110)}))})
+/* Lo anota en el panel. Si falla no pasa nada: el WhatsApp sale igual. */
+async function anotar(){const d=datosPedido();if(ped.enviado===d)return
+ ped.enviado=d;try{localStorage.setItem(CLAVE+'-pedido',JSON.stringify(ped))}catch{}
+ const json=JSON.stringify({cod:ped.cod,...JSON.parse(d)}),min=Math.floor(Date.now()/60000),base=RAIZ.slice(RAIZ.indexOf('projects/'),-1),c0=Math.floor(Math.random()*4)
+ for(let i=0;i<4;i++)try{const r=await fetch(`${RAIZ.slice(0,-1)}:commit?key=${FB.apiKey}`,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({writes:[{update:{name:`${base}/pedidos/${min}-${(c0+i)%4}`,fields:{json:{stringValue:json}}},updateTransforms:[{fieldPath:'nuevo',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})});if(r.ok||r.status>=500||r.status===429)return}catch{return}}
+
+function mensaje(){const envio=$('cEnt').selectedIndex===1;return['¡Hola ReMATEando! Quiero hacer este pedido:',`Pedido ${ped.cod}`,'',...items().map(({p,n,nombre})=>`• ${n} x ${nombre}: ${$$(p.precio*n)}`),'',`Total: ${$$(total())}${envio?' + envío':''}`,'',`Nombre: ${$('cNom').value.trim()}`,`Entrega: ${$('cEnt').value}${envio?' en '+$('cLoc').value.trim():''}`,`Pago: ${$('cPago').value}`].join('\n')}
 function carrito(){const l=items();const c=l.reduce((s,i)=>s+i.n,0);$('cant').textContent=c
  $('barraCar').hidden=!c;document.body.classList.toggle('conbarra',!!c);$('bCant').textContent=c===1?'1 producto':c+' productos';$('bTot').textContent=$$(total())
  $('carItems').innerHTML=l.map(({k,p,n,nombre})=>`<div class="car"><div class="foto">${img(p)}</div><b>${esc(nombre)}</b><span>${$$(p.precio*n)}</span><div class="mm"><button class="b2" data-menos="${esc(k)}" aria-label="Quitar uno">−</button><b>${n}</b><button class="b2" data-sumar="${esc(k)}" aria-label="Sumar uno">+</button></div></div>`).join('')||'<p>Todavía no agregaste nada.</p>'
  $('carForm').style.display=l.length?'grid':'none';$('tot').textContent=$$(total());msj()}
-function msj(){const w=E.ajustes.wa;$('lLoc').hidden=$('masEnvio').hidden=$('cEnt').selectedIndex!==1;$('sinWa').hidden=!!w;$('previo').textContent=mensaje();$('enviar').hidden=!w;$('enviar').href=w?`https://wa.me/${w}?text=${encodeURIComponent(mensaje())}`:'#'}
+function msj(){if(ped.enviado&&ped.enviado!==datosPedido())ped=nuevoCod();const w=E.ajustes.wa;$('lLoc').hidden=$('masEnvio').hidden=$('cEnt').selectedIndex!==1;$('sinWa').hidden=!!w;$('previo').textContent=mensaje();$('enviar').hidden=!w;$('enviar').href=w?`https://wa.me/${w}?text=${encodeURIComponent(mensaje())}`:'#'}
 
 /* Al abrir el carrito vuelve a mirar precios y stock, por si cambiaron mientras elegía. */
 $('barraCar').onclick=$('verCarrito').onclick=async()=>{if(!E)return;carrito();$('dCar').showModal();if(Date.now()-leido<30000)return
  try{const d=await leerCatalogo();if(!d)return;const a=[total(),$('cant').textContent].join();E=d;pintar();if(a!==[total(),$('cant').textContent].join())aviso('Cambió el precio o el stock. Revisá tu pedido.')}catch{}}
 $('vaciar').onclick=()=>{const a={...carro};carro={};pintar();$('dCar').close();aviso('Carrito vacío',()=>{carro=a;pintar()})}
-$('enviar').onclick=e=>{const f=!$('cNom').value.trim()?['Poné tu nombre.','cNom']:$('cEnt').selectedIndex===1&&!$('cLoc').value.trim()?['Poné a dónde va el envío.','cLoc']:null;$('eC').textContent=f?f[0]:'';if(f){e.preventDefault();$(f[1]).focus()}}
+$('enviar').onclick=e=>{const f=!$('cNom').value.trim()?['Poné tu nombre.','cNom']:$('cEnt').selectedIndex===1&&!$('cLoc').value.trim()?['Poné a dónde va el envío.','cLoc']:null;$('eC').textContent=f?f[0]:'';if(f){e.preventDefault();$(f[1]).focus()}else anotar()}
 for(const i of['cNom','cEnt','cLoc','cPago'])$(i).oninput=()=>{$('eC').textContent='';msj()}
 $('buscar').oninput=$('orden').onchange=tienda
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target.matches('dialog'))e.target.close();return}const d=b.dataset

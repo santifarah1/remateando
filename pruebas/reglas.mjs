@@ -1,7 +1,7 @@
 /* Con el emulador de Firestore y Auth andando, y las reglas con el UID "duenio":  node pruebas/reglas.mjs */
 import{readFileSync}from'node:fs'
 import{initializeTestEnvironment as env,assertFails as no,assertSucceeds as si}from'@firebase/rules-unit-testing'
-import{doc,getDoc,getDocs,collection,setDoc,deleteDoc,serverTimestamp as ya}from'firebase/firestore'
+import{updateDoc,doc,getDoc,getDocs,collection,setDoc,deleteDoc,serverTimestamp as ya}from'firebase/firestore'
 const rules=readFileSync(process.env.REGLAS||new URL('../firestore.rules',import.meta.url),'utf8').replace('PEGAR_UID_ACA','duenio')
 const e=await env({projectId:'demo-reglas',firestore:{rules,host:'127.0.0.1',port:8080}});await e.clearFirestore()
 const D=e.authenticatedContext('duenio').firestore(),O=e.authenticatedContext('otro').firestore(),N=e.unauthenticatedContext().firestore()
@@ -25,5 +25,14 @@ await t('no entra algo que no es JPG',no(setDoc(f(D,'z'),{d:'data:text/html;base
 await t('no entra una foto gigante',no(setDoc(f(D,'z'),{d:J.d+'A'.repeat(700000)})))
 await t('una foto suelta se ve, la lista completa no',Promise.all([si(getDoc(f(N))),no(getDocs(collection(N,'fotos')))]))
 await t('solo el vendedor borra fotos',Promise.all([no(deleteDoc(f(O))),no(deleteDoc(f(N)))]).then(()=>si(deleteDoc(f(D)))))
+const min=(x=0)=>Math.floor(Date.now()/60000)+x,p=(d,i)=>doc(d,'pedidos/'+i),P=(x={})=>({json:'{}',nuevo:ya(),...x})
+await t('un cliente deja un pedido',si(setDoc(p(N,min()+'-0'),P())))
+await t('no puede pisar ni cambiar uno existente',Promise.all([no(setDoc(p(N,min()+'-0'),P({json:'x'}))),no(updateDoc(p(N,min()+'-0'),{json:'x'})),no(deleteDoc(p(N,min()+'-0')))]))
+await t('no puede leer pedidos',Promise.all([no(getDoc(p(N,min()+'-0'))),no(getDocs(collection(N,'pedidos'))),no(getDocs(collection(O,'pedidos')))]))
+await t('no hay más de 4 cupos por minuto',Promise.all([no(setDoc(p(N,min()+'-4'),P())),no(setDoc(p(N,min()+'-10'),P())),no(setDoc(p(N,'cualquiera'),P()))]))
+await t('no vale una hora vieja ni futura',Promise.all([no(setDoc(p(N,min(-30)+'-0'),P())),no(setDoc(p(N,min(30)+'-0'),P()))]))
+await t('no puede marcarse como vendido ni agregar campos',Promise.all([no(setDoc(p(N,min()+'-1'),P({vendido:ya()}))),no(setDoc(p(N,min()+'-1'),{json:'{}',vendido:ya()}))]))
+await t('no entra un pedido gigante ni con fecha inventada',Promise.all([no(setDoc(p(N,min()+'-1'),P({json:'x'.repeat(6001)}))),no(setDoc(p(N,min()+'-1'),P({nuevo:new Date(0)})))]))
+await t('el vendedor ve y borra pedidos',si(getDocs(collection(D,'pedidos'))).then(()=>si(deleteDoc(p(D,min()+'-0')))))
 await t('no se toca ninguna otra cosa',Promise.all([no(setDoc(doc(D,'otra/x'),{a:1})),no(getDoc(doc(N,'otra/x')))]))
 console.log(n,'pruebas bien');await e.cleanup();process.exit()

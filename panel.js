@@ -1,18 +1,19 @@
 let ed=null
 const N=Nube.abrir(FB)
-const motivo=e=>e.aviso||({'permission-denied':'Esta cuenta no tiene permiso para guardar.','resource-exhausted':'Se llegó al límite gratis de hoy. Probá mañana.'})[e.code]||'No se pudo guardar. Fijate si tenés internet y probá de nuevo.'
+const motivo=e=>e.aviso||({'permission-denied':'Firebase no dio permiso para guardar. Revisá que estén publicadas las últimas reglas.','resource-exhausted':'Se llegó al límite gratis de hoy. Probá mañana.'})[e.code]||'No se pudo guardar. Fijate si tenés internet y probá de nuevo.'
 const cortar=t=>{throw Object.assign(Error(t),{aviso:t})}
 const refs=d=>new Set(d.productos.flatMap(p=>p.fotos).map(f=>IDF.exec(f)?.[1]).filter(Boolean))
 /* Los cambios van de a uno. fn recibe lo último de la base y lo modifica. Devuelve true si se guardó. */
 let cola=Promise.resolve(),pend=0
 const ocupado=n=>{pend+=n;$('estado').textContent=pend?'Guardando…':''}
-function cambiar(fn,txt){ocupado(1);const t=cola.then(async()=>{
+/* o.ped: guarda también un pedido. o.deshacer: cómo volver atrás. o.falla: qué hacer si no se pudo. */
+function cambiar(fn,txt,o={}){ocupado(1);const t=cola.then(async()=>{
  if(!navigator.onLine)cortar('No hay internet. No se guardó el cambio.')
- let antes;const r=await N.cambiar((d,rev)=>{antes=sanear(structuredClone(d));const n=sanear(d);fn(n,rev);const hay=refs(n);for(const f of refs(antes))if(!hay.has(f))n.basura[f]=Date.now();for(const f in n.basura)if(hay.has(f))delete n.basura[f]
-  if(new Blob([JSON.stringify(n)]).size>880000)cortar('El catálogo está lleno. Borrá productos viejos.');return n})
+ let antes;const r=await N.cambiar((d,rev,q)=>{antes=sanear(structuredClone(d));const n=sanear(d);fn(n,rev,q);const hay=refs(n);for(const f of refs(antes))if(!hay.has(f))n.basura[f]=Date.now();for(const f in n.basura)if(hay.has(f))delete n.basura[f]
+  if(new Blob([JSON.stringify(n)]).size>880000)cortar('El catálogo está lleno. Borrá productos viejos.');return n},o.ped)
  E=r.datos;leido=Date.now();pintar()
- if(txt)aviso(txt,()=>cambiar((d,rev)=>{if(rev!==r.rev)cortar('Hubo otros cambios después, así que no se puede deshacer.');Object.assign(d,structuredClone(antes))}))
- return true}).catch(e=>{aviso(motivo(e));return false}).finally(()=>ocupado(-1));cola=t;return t}
+ if(txt)aviso(txt,o.deshacer||(()=>cambiar((d,rev)=>{if(rev!==r.rev)cortar('Hubo otros cambios después, así que no se puede deshacer.');Object.assign(d,structuredClone(antes))})))
+ return true}).catch(e=>{if(e.falta&&o.falla)o.falla(e.falta);else aviso(motivo(e));return false}).finally(()=>ocupado(-1));cola=t;return t}
 const el=(d,id)=>d.productos.find(p=>p.id===id)||cortar('Ese producto ya no está.')
 
 function pintar(){if(!E)return;const q=norm($('buscarP').value.trim())
@@ -73,12 +74,58 @@ $('masivo').onclick=()=>{$('mC').innerHTML='<option value="">Todas</option>'+E.a
 
 $('nuevo').onclick=()=>editar();$('eP').oninput=verP;$('eC2').onchange=tipos;$('buscarP').oninput=pintar
 $('masVar').onclick=()=>{leerVars();ed.variantes.push({id:nid('v'),nombre:'',stock:ed.variantes.length?'':$('eS').value.trim()});variantes();document.querySelector(`[data-vn="${ed.variantes.length-1}"]`).focus()}
-const tab=a=>{$('sA').hidden=!a;$('sP').hidden=a;$('tA').ariaSelected=a;$('tP').ariaSelected=!a;if(a)ajustes()}
-$('tA').onclick=()=>tab(true);$('tP').onclick=()=>tab(false)
+const TABS={tP:'sP',tO:'sO',tV:'sV',tA:'sA'}
+const tab=t=>{for(const k in TABS){$(TABS[k]).hidden=k!==t;$(k).ariaSelected=k===t}if(t==='tA')ajustes();if(t==='tO')traerPedidos();if(t==='tV')traerVentas()}
+for(const k in TABS)$(k).onclick=()=>tab(k)
+
+/* Pedidos y ventas. Lo que manda un cliente es texto ajeno: se revisa y se muestra siempre escapado. */
+let peds=[],vtas=[],mes=0
+function leerPed({id,d}){let x;try{x=JSON.parse(d.json)}catch{}const t=(v,n=110)=>typeof v==='string'?v.slice(0,n):''
+ const l=(Array.isArray(x?.l)?x.l:[]).slice(0,100).filter(i=>typeof i?.k==='string'&&Number.isInteger(i.n)&&i.n>0&&i.n<1000&&i.p>=0&&i.p<1e9&&typeof i.p==='number').map(i=>({k:i.k.slice(0,80),n:i.n,p:i.p,nom:t(i.nom)}))
+ return{id,crudo:d,cod:t(x?.cod,4),nom:t(x?.nom,60),ent:t(x?.ent,40),loc:t(x?.loc,80),pago:t(x?.pago,30),l,man:x?.man===true,desc:x?.desc===true,cuando:(d.vendido||d.nuevo)?.toDate?.()}}
+const suma=l=>l.reduce((s,i)=>s+i.p*i.n,0)
+/* Encuentra el lugar del stock de una línea "producto|variante" en el catálogo d. */
+function lugar(d,k){const[id,v]=k.split('|'),p=d.productos.find(p=>p.id===id);return!p?null:p.variantes.length?p.variantes.find(x=>x.id===v)||null:v?null:p}
+const hora=f=>f?f.toLocaleString('es-AR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''
+const lineas=(p,avisar)=>`<ul>${p.l.map(i=>{const g=avisar&&lugar(E,i.k),c=avisar&&prod(i.k.split('|')[0]),n=!avisar?'':!g?'ya no está en la tienda':g.stock<i.n?`quedan ${g.stock}`:c.precio!==i.p?`hoy vale ${$$(c.precio)}`:'';return`<li>${i.n} x ${esc(i.nom||'Producto')}: ${$$(i.p*i.n)}${n?` <b class="mal">(${n})</b>`:''}</li>`}).join('')||'<li>No se puede leer este pedido.</li>'}</ul>`
+function verPedidos(){$('nPed').hidden=!peds.length;$('nPed').textContent=peds.length>=100?'100+':peds.length;$('tirarTodos').hidden=peds.length<5
+ $('pedidos').innerHTML=peds.map(p=>`<div class="ped"><div class="cab"><b>${esc(p.cod||'Sin código')}${p.nom?', '+esc(p.nom):''}</b><span class="nota">${hora(p.cuando)}</span></div>${lineas(p,true)}<span>${esc([p.ent,p.loc,p.pago].filter(Boolean).join(', '))}</span><span class="precio">${$$(suma(p.l))}</span><div class="ac"><button data-conf="${esc(p.id)}" ${p.l.length?'':'disabled'}>Confirmar venta</button><button class="b2 mal" data-desc="${esc(p.id)}">Descartar</button></div></div>`).join('')||'<p style="padding-block:24px">No hay pedidos nuevos.</p>'}
+async function traerPedidos(){try{peds=(await N.pedidos()).map(leerPed);verPedidos()}catch(e){$('pedidos').innerHTML=`<p class="mal">${e.code==='permission-denied'?'Falta publicar las reglas nuevas en Firebase.':'No se pudieron traer los pedidos. Fijate si tenés internet.'}</p>`}}
+$('actPed').onclick=traerPedidos
+setInterval(()=>{if(E&&!document.hidden&&!$('vPanel').hidden)traerPedidos()},120000)
+
+const venta=(p,x)=>JSON.stringify({cod:p.cod,nom:p.nom,ent:p.ent,loc:p.loc,pago:p.pago,l:p.l,...x})
+const refrescar=()=>{traerPedidos();if(!$('sV').hidden)traerVentas()}
+/* Descuenta el stock y pasa el pedido a ventas, todo junto. */
+async function confirmar(p,desc=true){let q0
+ const ok=await cambiar((d,rev,q)=>{if(!q?.nuevo)cortar('Ese pedido ya se confirmó o se descartó.');q0=q;if(!desc)return
+  const pide={};p.l.forEach(i=>pide[i.k]=(pide[i.k]||0)+i.n);const falta=Object.keys(pide).filter(k=>!(lugar(d,k)?.stock>=pide[k]))
+  if(falta.length)throw Object.assign(Error('falta'),{falta:falta.map(k=>`${p.l.find(i=>i.k===k).nom||'Producto'}: pide ${pide[k]}, ${lugar(d,k)?`quedan ${lugar(d,k).stock}`:'ya no está'}`)})
+  for(const k in pide)lugar(d,k).stock-=pide[k]},'Venta confirmada',{ped:{id:p.id,escribir:q=>({json:venta(p,{desc}),pidio:q.nuevo,vendido:'@ahora'})},deshacer:()=>anular(p.id),
+  falla:f=>{$('venT').textContent='No alcanza el stock';$('venP').hidden=false;$('venP').textContent=f.join('. ')+'. Si ya lo habías descontado con “Vendí uno”, confirmala sin descontar de nuevo.';$('ven').innerHTML=`<button data-igual="${esc(p.id)}">Confirmar sin descontar</button>`;$('dVen').showModal()}})
+ if(ok){peds=peds.filter(x=>x.id!==p.id);verPedidos()}}
+/* Devuelve el stock. Si venía de un pedido, vuelve a la lista de pedidos. */
+async function anular(id){const ok=await cambiar((d,rev,q)=>{if(!q?.vendido)cortar('Esa venta ya no está.');const p=leerPed({id,d:q});if(p.desc)p.l.forEach(i=>{const g=lugar(d,i.k);if(g)g.stock+=i.n})},'',{ped:{id,escribir:q=>q.pidio?{json:venta(leerPed({id,d:q})),nuevo:q.pidio}:null}});if(ok){aviso('Venta anulada, el stock volvió');refrescar()}}
+function vendi(id,v){const p=prod(id),x=v&&p.variantes.find(x=>x.id===v),k=v?id+'|'+v:id,nv=nid('v');cambiar(d=>{const g=lugar(d,k);g?.stock>0?g.stock--:cortar('Ya no queda stock.')},'Venta anotada',{ped:{id:nv,escribir:()=>({json:JSON.stringify({man:true,desc:true,l:[{k,n:1,p:p.precio,nom:p.nombre+(x?` (${x.nombre})`:'')}]}),vendido:'@ahora'})},deshacer:()=>anular(nv)})}
+async function descartar(ps){try{for(const p of ps)await N.tirar(p.id);peds=peds.filter(p=>!ps.includes(p));verPedidos();aviso(ps.length>1?'Pedidos descartados':'Pedido descartado',async()=>{try{for(const p of ps)await N.reponer(p.id,p.crudo)}catch(e){aviso(motivo(e))}traerPedidos()})}catch(e){aviso(motivo(e));traerPedidos()}}
+$('tirarTodos').onclick=()=>descartar([...peds])
+
+async function traerVentas(){const h=new Date(),a=new Date(h.getFullYear(),h.getMonth()+mes,1),b=new Date(h.getFullYear(),h.getMonth()+mes+1,1),m0=mes
+ $('mesT').textContent=a.toLocaleDateString('es-AR',{month:'long',year:'numeric'});$('mesS').disabled=mes>=0;$('mesR').textContent='Cargando…';$('ventas').innerHTML=''
+ try{const l=(await N.ventas(a,b)).map(leerPed);if(m0!==mes)return;vtas=l;const t=l.reduce((s,p)=>s+suma(p.l),0)
+  $('mesR').textContent=`${$$(t)} en ${l.length} ${l.length===1?'venta':'ventas'}`
+  $('ventas').innerHTML=l.map(p=>`<div class="ped"><div class="cab"><b>${esc(p.nom||(p.man?'Venta directa':'Venta'))}</b><span class="nota">${hora(p.cuando)}</span></div>${lineas(p)}<div class="cab"><b>${$$(suma(p.l))}</b><button class="txt mal" data-anu="${esc(p.id)}">Anular</button></div></div>`).join('')||'<p style="padding-block:24px">No hay ventas en este mes.</p>'
+ }catch(e){if(m0===mes)$('mesR').textContent=e.code==='permission-denied'?'Falta publicar las reglas nuevas en Firebase.':'No se pudieron traer las ventas.'}}
+$('mesA').onclick=()=>{mes--;traerVentas()};$('mesS').onclick=()=>{mes++;traerVentas()}
+
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset
  if(d.ed)editar(prod(d.ed))
- if(d.vendi){const p=prod(d.vendi);if(p.variantes.length){$('ven').innerHTML=p.variantes.map(v=>`<button class="b2" data-vp="${esc(p.id)}" data-vv="${esc(v.id)}" ${v.stock?'':'disabled'}>${esc(v.nombre)}, quedan ${v.stock}</button>`).join('');$('dVen').showModal()}else cambiar(x=>{const p=el(x,d.vendi);p.stock>0?p.stock--:cortar('Ya no queda stock.')},'Descontado del stock')}
- if(d.vp){$('dVen').close();cambiar(x=>{const v=el(x,d.vp).variantes.find(v=>v.id===d.vv);v?.stock>0?v.stock--:cortar('Ya no queda stock.')},'Descontado del stock')}
+ if(d.vendi){const p=prod(d.vendi);if(p.variantes.length){$('venT').textContent='¿Cuál vendiste?';$('venP').hidden=true;$('ven').innerHTML=p.variantes.map(v=>`<button class="b2" data-vp="${esc(p.id)}" data-vv="${esc(v.id)}" ${v.stock?'':'disabled'}>${esc(v.nombre)}, quedan ${v.stock}</button>`).join('');$('dVen').showModal()}else vendi(d.vendi)}
+ if(d.vp){$('dVen').close();vendi(d.vp,d.vv)}
+ if(d.conf){const p=peds.find(p=>p.id===d.conf);if(p){b.disabled=true;confirmar(p).finally(()=>b.disabled=false)}}
+ if(d.igual){$('dVen').close();const p=peds.find(p=>p.id===d.igual);if(p)confirmar(p,false)}
+ if(d.desc){const p=peds.find(p=>p.id===d.desc);if(p)descartar([p])}
+ if(d.anu){b.disabled=true;anular(d.anu).finally(()=>b.disabled=false)}
  if(d.ocul){const v=!prod(d.ocul).visible;cambiar(x=>el(x,d.ocul).visible=v,v?'Ya se ve en la tienda':'Oculto en la tienda')}
  if(d.bor){const n=prod(d.bor).nombre;cambiar(x=>x.productos=x.productos.filter(p=>p.id!==d.bor),`Borrado: ${n}`)}
  if(d.qf){ed.fotos.splice(+d.qf,1);minis()}if(d.port){ed.fotos.unshift(ed.fotos.splice(+d.port,1)[0]);minis()}
@@ -94,7 +141,7 @@ $('salir').onclick=()=>N.salir()
 function local(){try{const d=sanear(JSON.parse(localStorage.getItem(CLAVE)));return d.productos.length?d:null}catch{return null}}
 async function entrar(){try{E=await leerCatalogo()}catch{$('tEsp').textContent='No pudimos conectar. Fijate si tenés internet.';$('otraVez').hidden=false;return ver('vEspera')}
  if(!E){$('eLocal').hidden=!local();return ver('vEmpezar')}
- pintar();ajustes();ver('vPanel');limpiar()}
+ pintar();ajustes();ver('vPanel');limpiar();traerPedidos()}
 $('otraVez').onclick=()=>location.reload()
 /* Borra las fotos que se sacaron hace más de un día. */
 async function limpiar(){const v=Object.keys(E.basura).filter(k=>Date.now()-E.basura[k]>864e5&&!refs(E).has(k)).slice(0,50);if(!v.length)return;try{for(const k of v)if(/^[a-z0-9]+$/.test(k))await Promise.all([N.borrar(k+'g'),N.borrar(k+'m')]);await cambiar(d=>v.forEach(k=>delete d.basura[k]))}catch{}}
@@ -102,7 +149,7 @@ const abrirImg=u=>new Promise((s,n)=>{const i=new Image;i.onload=()=>s(i);i.oner
 async function empezar(d){const bs=document.querySelectorAll('#vEmpezar button');bs.forEach(b=>b.disabled=true);$('eZ').textContent='Guardando…'
  try{for(const p of d.productos){p.fotos=await Promise.all(p.fotos.map(async f=>JPG.test(f)?achicar(await abrirImg(f)):f));await subirFotos(p)}await N.crear(sanear(d));$('eZ').textContent='';await entrar()}catch(x){if(x.message==='ya-existe')await entrar();else $('eZ').textContent=motivo(x)}bs.forEach(b=>b.disabled=false)}
 $('eLocal').onclick=()=>empezar(local());$('eMuestra').onclick=()=>empezar(inicial());$('eVacia').onclick=()=>{const d=inicial();d.productos=[];d.ajustes.muestra=false;empezar(d)}
-N.sesion(async u=>{E=null;document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('lista').innerHTML='';if(!u)return ver('vEntrar')
+N.sesion(async u=>{E=null;peds=vtas=[];$('pedidos').innerHTML=$('ventas').innerHTML='';tab('tP');document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('lista').innerHTML='';if(!u)return ver('vEntrar')
  $('tEsp').textContent='Entrando…';$('otraVez').hidden=true;ver('vEspera')
  try{if(!await N.permiso()){await N.salir();$('eI').textContent=`Esa cuenta no tiene permiso para este panel. Su UID es ${u.uid}`;return}}catch{$('tEsp').textContent='No pudimos conectar. Fijate si tenés internet.';$('otraVez').hidden=false;return}
  entrar()})
