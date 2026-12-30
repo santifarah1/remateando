@@ -17,7 +17,7 @@ function cambiar(fn,txt,o={}){ocupado(1);const t=cola.then(async()=>{
 const el=(d,id)=>d.productos.find(p=>p.id===id)||cortar('Ese producto ya no está.')
 
 function pintar(){if(!E)return;const q=norm($('buscarP').value.trim())
- $('lista').innerHTML=E.productos.filter(p=>norm([p.nombre,p.cat,p.tipo].join(' ')).includes(q)).map(p=>{const s=stock(p),i=esc(p.id);return`<div class="fila ${p.visible?'':'off'}"><div class="foto">${img(p)}</div><b>${esc(p.nombre)}</b><span>${$$(p.precio)}, ${s?`stock ${s}`:'<b class="mal">sin stock</b>'}${p.visible?'':', oculto'}${p.variantes.length?`<br><span class="nota">${p.variantes.map(v=>`${esc(v.nombre)} ${v.stock}`).join(', ')}</span>`:''}</span><div class="ac"><button data-ed="${i}">Editar</button><button class="b2" data-vendi="${i}" ${s?'':'disabled'}>Vendí uno</button><button class="b2" data-ocul="${i}">${p.visible?'Ocultar':'Mostrar'}</button><button class="b2 mal" data-bor="${i}">Borrar</button></div></div>`}).join('')||'<p style="padding-block:24px">No hay productos para mostrar.</p>'}
+ $('lista').innerHTML=E.productos.filter(p=>norm([p.nombre,p.cat,p.tipo].join(' ')).includes(q)).map(p=>{const s=stock(p),i=esc(p.id);return`<div class="fila ${p.visible?'':'off'}"><div class="foto">${img(p)}</div><b>${esc(p.nombre)}</b><span>${p.precio?$$(p.precio):'<b class="mal">falta el precio</b>'}, ${s?`stock ${s}`:'<b class="mal">sin stock</b>'}${p.visible?'':', oculto'}${p.variantes.length?`<br><span class="nota">${p.variantes.map(v=>`${esc(v.nombre)} ${v.stock}`).join(', ')}</span>`:''}</span><div class="ac"><button data-ed="${i}">Editar</button><button class="b2" data-vendi="${i}" ${s?'':'disabled'}>Vendí uno</button><button class="b2" data-ocul="${i}">${p.visible?'Ocultar':'Mostrar'}</button><button class="b2 mal" data-bor="${i}">Borrar</button></div></div>`}).join('')||'<p style="padding-block:24px">No hay productos para mostrar.</p>'}
 function ajustes(){const a=E.ajustes;$('aWa').value=a.wa.replace(/^549/,'');$('aEnvio').value=a.envio;$('aCats').value=a.cats.map(c=>c+(a.tipos[c]?.length?': '+a.tipos[c].join(', '):'')).join('\n');$('aMuestra').checked=a.muestra;$('eA').textContent=''}
 
 /* 25.000 / 25000 / 25.000,50 / 25000.50 */
@@ -37,7 +37,7 @@ const leerVars=()=>{document.querySelectorAll('[data-vn]').forEach(i=>ed.variant
 
 function editar(p){const nuevo=!p;ed=p?structuredClone(p):{id:nid('p'),nombre:'',cat:E.ajustes.cats[0],tipo:'',precio:'',stock:1,desc:'',fotos:[],dest:false,visible:true,variantes:[]}
  $('edT').textContent=nuevo?'Agregar producto':'Editar producto';$('eC2').innerHTML=[...new Set([...E.ajustes.cats,ed.cat])].map(c=>`<option>${esc(c)}</option>`).join('')
- $('eN').value=ed.nombre;$('eP').value=nuevo?'':ed.precio.toLocaleString('es-AR');$('eS').value=ed.stock;$('eC2').value=ed.cat;$('eD').value=ed.desc;$('eV').checked=ed.visible;$('eX').checked=ed.dest;$('eE').textContent='';minis();verP();tipos();variantes();$('dEd').showModal();$('dEd').scrollTop=0}
+ $('eN').value=ed.nombre;$('eP').value=nuevo||!ed.precio?'':ed.precio.toLocaleString('es-AR');$('eS').value=ed.stock;$('eC2').value=ed.cat;$('eD').value=ed.desc;$('eV').checked=ed.visible;$('eX').checked=ed.dest;$('eE').textContent='';minis();verP();tipos();variantes();$('dEd').showModal();$('dEd').scrollTop=0}
 
 /* Se vuelve a dibujar cada foto: queda liviana y sin los datos de ubicación del celular. */
 function dibujar(b,max,q){const k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,b.width*k);c.height=Math.max(1,b.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
@@ -67,10 +67,34 @@ $('fA').onsubmit=async e=>{e.preventDefault();const t=$('aWa').value.trim(),w=t?
  if(await cambiar(d=>Object.assign(d.ajustes,{wa:w,envio:$('aEnvio').value.trim(),cats:cs,tipos:mapa,muestra:$('aMuestra').checked}))){ajustes();aviso('Ajustes guardados')}}
 
 const pct=()=>{const t=$('mP').value.trim().replace('%','').replace(',','.');return/^[+-]?\d+(\.\d+)?$/.test(t)?+t:NaN}
-const delMas=(d=E,c=$('mC').value)=>d.productos.filter(p=>!c||p.cat===c),nuevoP=(p,n=pct())=>Math.max(100,Math.round(p.precio*(1+n/100)/100)*100)
+const delMas=(d=E,c=$('mC').value)=>d.productos.filter(p=>p.precio>0&&(!c||p.cat===c)),nuevoP=(p,n=pct())=>Math.max(100,Math.round(p.precio*(1+n/100)/100)*100)
 $('fM').oninput=()=>{const p=delMas()[0],n=pct();$('mV').textContent=p&&n?`${delMas().length} productos. Ejemplo: ${p.nombre} pasa de ${$$(p.precio)} a ${$$(nuevoP(p))}.`:'Se redondea a la centena.'}
 $('fM').onsubmit=e=>{e.preventDefault();const n=pct();if(!n||n<=-90||n>500)return $('eM').textContent='Poné un porcentaje, por ejemplo 10 o -10.';const l=delMas();if(!l.length)return $('eM').textContent='No hay productos en esa categoría.';$('dMas').close();const c=$('mC').value;cambiar(d=>delMas(d,c).forEach(p=>p.precio=nuevoP(p,n)),`Precios cambiados: ${l.length}`)}
 $('masivo').onclick=()=>{$('mC').innerHTML='<option value="">Todas</option>'+E.ajustes.cats.map(c=>`<option>${esc(c)}</option>`).join('');$('mP').value='';$('eM').textContent='';$('fM').oninput();$('dMas').showModal()}
+
+/* Importar: archivo preparado con varios productos y sus fotos (formato en README). Se revisa entero antes de guardar nada. */
+let imp=null
+const deMuestra=()=>{const m=new Map(inicial().productos.map(p=>[p.id,p.nombre]));return E.productos.filter(p=>m.get(p.id)===p.nombre)}
+function leerImp(x){if(x?.formato!=='productos-1'||!Array.isArray(x.productos)||!x.productos.length||x.productos.length>300)cortar('Ese archivo no es de productos.')
+ const t=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'',ent=v=>Number.isInteger(v)&&v>=0&&v<1e5?v:0,ya=new Set(E.productos.map(p=>norm(p.nombre))),rep=[]
+ const l=x.productos.map((p,i)=>{const nombre=t(p?.nombre,80),cat=t(p?.cat,30);if(!nombre||!cat)cortar(`Al producto ${i+1} le falta el nombre o la categoría.`)
+  const fotos=(Array.isArray(p.fotos)?p.fotos:[]).slice(0,4);if(fotos.some(f=>typeof f!=='string'||f.length>4e6||!JPG.test(f)))cortar(`Hay una foto que no sirve en “${nombre}”.`)
+  const precio=typeof p.precio==='number'&&p.precio>0&&p.precio<1e9?p.precio:0
+  return{id:nid('p'),nombre,cat,tipo:t(p.tipo,30),precio,stock:ent(p.stock),desc:t(p.desc,800),fotos,dest:p.dest===true,visible:p.visible!==false&&precio>0,variantes:(Array.isArray(p.variantes)?p.variantes:[]).slice(0,30).map(v=>({id:nid('v'),nombre:t(v?.nombre,30),stock:ent(v?.stock)})).filter(v=>v.nombre)}})
+  .filter(p=>{const k=norm(p.nombre);if(ya.has(k)){rep.push(p.nombre);return false}ya.add(k);return true})
+ return{l,rep}}
+$('importar').onclick=()=>$('iF').click()
+$('iF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return
+ try{if(f.size>4e7)cortar('El archivo es demasiado grande.');let x;try{x=JSON.parse(await f.text())}catch{cortar('Ese archivo no se puede leer.')}
+  imp=leerImp(x);const oc=imp.l.filter(p=>!p.visible).length,m=deMuestra()
+  $('impR').textContent=imp.l.length?`Se van a agregar ${imp.l.length} productos.${oc?` ${oc} quedan ocultos hasta que los completes y los muestres.`:''}${imp.rep.length?` ${imp.rep.length} ya estaban y no se repiten.`:''}`:'Todos esos productos ya están cargados.'
+  $('impL').innerHTML=imp.l.map(p=>`<li>${esc(p.nombre)}${p.precio?`, ${$$(p.precio)}`:', sin precio'}</li>`).join('');$('impM').hidden=!m.length;$('impB').checked=false;$('impM').lastElementChild.textContent=`Borrar los ${m.length} productos de muestra`;$('gImp').disabled=!imp.l.length;$('eImp').textContent='';$('dImp').showModal()
+ }catch(x){aviso(x.aviso||'No se pudo leer el archivo.')}}
+$('fImp').onsubmit=async e=>{e.preventDefault();const l=imp.l,b=$('impB').checked?new Set(deMuestra().map(p=>p.id)):new Set;$('gImp').disabled=true
+ try{for(let i=0;i<l.length;i++){$('eImp').textContent=`Subiendo fotos: ${i+1} de ${l.length}. No cierres esta página.`;l[i].fotos=await Promise.all(l[i].fotos.map(async f=>JPG.test(f)?achicar(await abrirImg(f)):f));await subirFotos(l[i])}
+ }catch(x){$('eImp').textContent='No se pudieron subir las fotos. '+motivo(x);$('gImp').disabled=false;return}
+ const ok=await cambiar(d=>{d.productos=[...l,...d.productos.filter(p=>!b.has(p.id))];for(const p of l){if(!d.ajustes.cats.includes(p.cat))d.ajustes.cats.push(p.cat);const t=d.ajustes.tipos[p.cat]??=[];if(p.tipo&&!t.includes(p.tipo))t.push(p.tipo)}},`Importados: ${l.length}`)
+ if(ok){$('dImp').close();imp=null;ajustes()}else{$('eImp').textContent='No se guardó. Probá de nuevo.';$('gImp').disabled=false}}
 
 $('nuevo').onclick=()=>editar();$('eP').oninput=verP;$('eC2').onchange=tipos;$('buscarP').oninput=pintar
 $('masVar').onclick=()=>{leerVars();ed.variantes.push({id:nid('v'),nombre:'',stock:ed.variantes.length?'':$('eS').value.trim()});variantes();document.querySelector(`[data-vn="${ed.variantes.length-1}"]`).focus()}
@@ -153,7 +177,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.rot){const p=vtas.find(p=>p.id===d.rot);if(p)rotulo(p)}
  if(d.imp){const p=vtas.find(p=>p.id===d.imp);if(p)imprimir(p)}
  if(d.anu){b.disabled=true;anular(d.anu).finally(()=>b.disabled=false)}
- if(d.ocul){const v=!prod(d.ocul).visible;cambiar(x=>el(x,d.ocul).visible=v,v?'Ya se ve en la tienda':'Oculto en la tienda')}
+ if(d.ocul){const v=!prod(d.ocul).visible;if(v&&!prod(d.ocul).precio){editar(prod(d.ocul));$('eE').textContent='Poné el precio y marcá “Mostrar en la tienda”.';return}cambiar(x=>el(x,d.ocul).visible=v,v?'Ya se ve en la tienda':'Oculto en la tienda')}
  if(d.bor){const n=prod(d.bor).nombre;cambiar(x=>x.productos=x.productos.filter(p=>p.id!==d.bor),`Borrado: ${n}`)}
  if(d.qf){ed.fotos.splice(+d.qf,1);minis()}if(d.port){ed.fotos.unshift(ed.fotos.splice(+d.port,1)[0]);minis()}
  if(d.qv){leerVars();ed.variantes.splice(+d.qv,1);variantes()}})

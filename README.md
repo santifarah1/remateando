@@ -20,3 +20,11 @@
 La tienda se publica con Cloudflare Workers, conectado a este repositorio: cada cambio que entra a `main` se publica solo, con `npx wrangler deploy` y sin comando de build. `wrangler.jsonc` dice qué se publica, `.assetsignore` qué queda afuera y `_headers` tiene las cabeceras de seguridad.
 
 Al cambiar la dirección, actualizar las tres menciones en `index.html` (canonical, og:url y og:image).
+
+## Importar productos
+El botón Importar del panel recibe un `.json` así. Sin precio, el producto queda oculto. Los que ya existen con el mismo nombre no se repiten.
+
+```
+{"formato": "productos-1", "productos": [{"nombre": "Mate", "cat": "Mates", "tipo": "Madera", "precio": 30000, "stock": 2,
+  "desc": "", "visible": true, "fotos": ["data:image/jpeg;base64,..."], "variantes": [{"nombre": "Azul", "stock": 1}]}]}
+```
