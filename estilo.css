@@ -127,3 +127,4 @@ body{background:#fff;padding:0!important}
 .previo{position:sticky;top:0;z-index:4;background:var(--sol);color:var(--azul2);font-weight:700;padding:4px 16px;display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;justify-content:center;text-align:center}.previo a{color:inherit;display:inline-flex;align-items:center;min-height:44px}
 .previa #productos{scroll-margin-top:52px}.previa header,.previa #barraCar{display:none}
 .marca{justify-self:start;font-weight:800;font-size:15px;padding:4px 12px;border-radius:4px;background:var(--hueso);color:var(--azul);border:1px solid #7f98a6}.marca.env{background:var(--sol);color:var(--azul2);border-color:var(--sol)}
+.dudas{padding-block:48px}.dudas h2{margin-bottom:16px}.dudas details{border-bottom:1px solid var(--linea)}.dudas summary{min-height:56px;padding-block:14px;font-weight:800;font-size:18px;color:var(--azul);cursor:pointer}.dudas details p{padding-bottom:20px;max-width:65ch}.dudas .b{margin-top:24px}
