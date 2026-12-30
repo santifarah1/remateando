@@ -22,7 +22,7 @@ La tienda se publica con Cloudflare Pages en https://remateandomates.pages.dev, 
 - Comando de build: `mkdir sitio && cp -r *.html *.js *.css *.webmanifest _headers img sitio`
 - Carpeta de salida: `sitio`
 
-`_headers` tiene las cabeceras de seguridad. Mientras siga activo el proyecto anterior de Workers, `wrangler.jsonc` y `.assetsignore` son de ese.
+`_headers` tiene las cabeceras de seguridad.
 
 Al cambiar la dirección, actualizar las tres menciones en `index.html` (canonical, og:url y og:image).
 
