@@ -6,7 +6,7 @@ const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerC
 const TIPOS={Mates:['Imperial','Camionero','Torpedo','Madera','Calabaza','Acero'],Termos:['1 litro','Medio litro'],Bombillones:['Pico de loro','Chato','Con anillo'],Materas:['Cuero','Canasta','Bolso'],Yerba:[]}
 
 const m=(id,nombre,cat,tipo,precio,stock,desc,fotos=[],dest=false,variantes=[])=>({id,nombre,cat,tipo,precio,stock,desc,fotos,dest,visible:true,variantes})
-const inicial=()=>({version:VERSION,ajustes:{wa:'',envio:'Retirás en Viedma o Carmen de Patagones, o te lo mandamos a cualquier punto del país.',cats:Object.keys(TIPOS),tipos:structuredClone(TIPOS),muestra:true},productos:[
+const inicial=()=>({version:VERSION,ajustes:{wa:'',envio:'Retirás en Carmen de Patagones o te lo mandamos a cualquier punto del país.',cats:Object.keys(TIPOS),tipos:structuredClone(TIPOS),muestra:true},productos:[
 m('m1','Mate de madera con guarda cincelada','Mates','Madera',48000,2,'Mate de madera lustrada, con virola y patas de metal trabajado.',['img/mate.jpg'],true),
 m('m2','Termo con manija','Termos','1 litro',62000,0,'Termo de acero inoxidable, boca ancha y manija lateral.',['img/termo.jpg'],true,[{id:'v1',nombre:'Negro',stock:3},{id:'v2',nombre:'Verde',stock:2},{id:'v3',nombre:'Blanco',stock:0}]),
 m('m3','Matera de cuero labrado','Materas','Cuero',85000,1,'Lugar para termo, mate, yerbera y bombilla.',[],true),
